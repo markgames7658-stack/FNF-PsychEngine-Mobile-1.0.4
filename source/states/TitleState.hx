@@ -335,68 +335,230 @@ class TitleState extends MusicBeatState
 		}
 	}
 
-	function easterEggData()
+		function easterEggData()
 	{
-		if (FlxG.save.data.psychDevsEasterEgg == null)
-			FlxG.save.data.psychDevsEasterEgg = '';
+	}
 
-		var easterEgg:String = FlxG.save.data.psychDevsEasterEgg;
+	function getIntroTextShit():Array<Array<String>>
+	{
+		var firstArray:Array<String> = Mods.mergeAllTextsNamed('data/introText.txt');
+		var swagGoodArray:Array<Array<String>> = new Array<Array<String>>();
 
-default:
-remove(ngSpr);
-remove(credGroup);
-FlxG.camera.flash(FlxColor.WHITE, 2);
-skippedIntro = true;
-FlxG.sound.playMusic(Paths.music('freakyMenu'), 0);
-FlxG.sound.music.fadeIn(4, 0, 0.7);
-return;
-}
-transitioning = true;
-if(easteregg == 'SHADOW')
-{
-new FlxTimer().start(3.2, function(tmr:FlxTimer)
-{
-remove(ngSpr);
-remove(credGroup);
-FlxG.camera.flash(FlxColor.WHITE, 0.6);
-transitioning = false;
-});
-}
-else
-{
-remove(ngSpr);
-remove(credGroup);
-FlxG.camera.flash(FlxColor.WHITE, 3);
-sound.onComplete = function()
-{
-FlxG.sound.playMusic(Paths.music('freakyMenu'), 0);
-FlxG.sound.music.fadeIn(4, 0, 0.7);
-transitioning = false;
-#if ACHIEVEMENTS_ALLOWED
-if(easteregg == 'PESSY')
-Achievements.unlock('pessy_easter_egg');
-#end
-};
-}
-}
-else #end
-{
-remove(ngSpr);
-remove(credGroup);
-FlxG.camera.flash(FlxColor.WHITE, 4);
-var easteregg:String = FlxG.save.data.psychDevsEasterEgg;
-if (easteregg == null) easteregg = '';
-easteregg = easteregg.toUpperCase();
-#if TITLE_SCREEN_EASTER_EGG
-if(easteregg == 'SHADOW')
-{
-FlxG.sound.music.fadeOut();
-if(FreeplayState.vocals != null)
-FreeplayState.vocals.fadeOut();
-}
-#end
-}
-skippedIntro = true;
-}
-}
+		if (firstArray != null)
+		{
+			for (i in firstArray)
+			{
+				if (i != null && StringTools.trim(i).length > 0)
+					swagGoodArray.push(i.split('--'));
+			}
+		}
+
+		if (swagGoodArray.length == 0)
+			swagGoodArray.push(['VS RETROSPECTER', 'INFERNADISE']);
+
+		return swagGoodArray;
+	}
+
+	var transitioning:Bool = false;
+	private static var playJingle:Bool = false;
+
+	var newTitle:Bool = false;
+	var titleTimer:Float = 0;
+
+	override function update(elapsed:Float)
+	{
+		if (FlxG.sound.music != null)
+			Conductor.songPosition = FlxG.sound.music.time;
+
+		var pressedEnter:Bool = FlxG.keys.justPressed.ENTER || controls.ACCEPT;
+
+		#if mobile
+		for (touch in FlxG.touches.list)
+			if (touch.justPressed)
+				pressedEnter = true;
+		#end
+
+		var gamepad:FlxGamepad = FlxG.gamepads.lastActive;
+
+		if (gamepad != null)
+		{
+			if (gamepad.justPressed.START)
+				pressedEnter = true;
+
+			#if switch
+			if (gamepad.justPressed.B)
+				pressedEnter = true;
+			#end
+		}
+
+		if (newTitle)
+		{
+			titleTimer += FlxMath.bound(elapsed, 0, 1);
+			if (titleTimer > 2) titleTimer -= 2;
+		}
+
+		if (initialized && !transitioning && skippedIntro)
+		{
+			if (newTitle && !pressedEnter)
+			{
+				var timer:Float = titleTimer;
+				if (timer >= 1) timer = (-timer) + 2;
+				timer = FlxEase.quadInOut(timer);
+
+				titleText.color = FlxColor.interpolate(titleTextColors.shift(), titleTextColors.pop(), timer);
+				titleTextColors = [0xFF33FFFF, 0xFF3333CC];
+				titleText.alpha = FlxMath.lerp(titleTextAlphas.Last(), titleTextAlphas.last(), timer);
+			}
+
+			if(pressedEnter)
+			{
+				titleText.color = FlxColor.WHITE;
+				titleText.alpha = 1;
+
+				if(titleText != null)
+					titleText.animation.play('press');
+
+				FlxG.camera.flash(ClientPrefs.data.flashing ? FlxColor.WHITE : 0x4CFFFFFF, 1);
+				FlxG.sound.play(Paths.sound('confirmMenu'), 0.7);
+
+				transitioning = true;
+
+				new FlxTimer().start(1, function(tmr:FlxTimer)
+				{
+					MusicBeatState.switchState(new RetroMainMenu());
+					closedState = true;
+				});
+			}
+		}
+
+		if (initialized && pressedEnter && !skippedIntro)
+			skipIntro();
+
+		if(swagShader != null)
+		{
+			if(controls.UI_LEFT) swagShader.hue -= elapsed * 0.1;
+			if(controls.UI_RIGHT) swagShader.hue += elapsed * 0.1;
+		}
+
+		super.update(elapsed);
+	}
+
+	function createCoolText(textArray:Array<String>, ?offset:Float = 0)
+	{
+		if (textArray == null) return;
+		for (text in textArray)
+		{
+			if (text == null || text == '') continue;
+			var money:Alphabet = new Alphabet(0, 0, text, true);
+			money.screenCenter(X);
+			money.y += (textGroup.length * 60) + 200 + offset;
+
+			if(credGroup != null && textGroup != null)
+			{
+				credGroup.add(money);
+				textGroup.add(money);
+			}
+		}
+	}
+
+	function addMoreText(text:String, ?offset:Float = 0)
+	{
+		if (text == null || text == '') return;
+		if(textGroup != null && credGroup != null)
+		{
+			var coolText:Alphabet = new Alphabet(0, 0, text, true);
+			coolText.screenCenter(X);
+			coolText.y += (textGroup.length * 60) + 200 + offset;
+			credGroup.add(coolText);
+			textGroup.add(coolText);
+		}
+	}
+
+	function deleteCoolText()
+	{
+		while (textGroup.members.length > 0)
+		{
+			var obj = textGroup.members.shift();
+			credGroup.remove(obj, true);
+		}
+	}
+
+	private var sickBeats:Int = 0;
+	public static var closedState:Bool = false;
+
+	override function beatHit()
+	{
+		super.beatHit();
+
+		if(logoBl != null)
+			logoBl.animation.play('bump', true);
+
+		if(gfDance != null)
+		{
+			danceLeft = !danceLeft;
+
+			if(!useIdle)
+			{
+				if (danceLeft)
+					gfDance.animation.play('danceRight');
+				else
+					gfDance.animation.play('danceLeft');
+			}
+			else if(curBeat % 2 == 0)
+				gfDance.animation.play('idle', true);
+		}
+
+		if(!closedState)
+		{
+			sickBeats++;
+
+			switch (sickBeats)
+			{
+				case 1:
+					FlxG.sound.playMusic(Paths.music('freakyMenu'), 0);
+					FlxG.sound.music.fadeIn(4, 0, 0.7);
+				case 2:
+					createCoolText(['Psych Engine by'], 40);
+				case 4:
+					addMoreText('Shadow Mario', 40);
+					addMoreText('Riveren', 40);
+				case 5:
+					deleteCoolText();
+				case 6:
+					createCoolText(['Not associated', 'with'], -40);
+				case 8:
+					addMoreText('newgrounds', -40);
+					ngSpr.visible = true;
+				case 9:
+					deleteCoolText();
+					ngSpr.visible = false;
+				case 10:
+					createCoolText(curWacky);
+				case 12:
+					deleteCoolText();
+				case 13:
+					addMoreText('Friday');
+				case 14:
+					addMoreText('Night');
+				case 15:
+					addMoreText('Funkin');
+				case 16:
+					skipIntro();
+			}
+		}
+	}
+
+	var skippedIntro:Bool = false;
+	var increaseVolume:Bool = false;
+
+	function skipIntro():Void
+	{
+		if (!skippedIntro)
+		{
+			remove(ngSpr);
+			remove(credGroup);
+			FlxG.camera.flash(FlxColor.WHITE, 4);
+			skippedIntro = true;
+		}
+	}
 }
