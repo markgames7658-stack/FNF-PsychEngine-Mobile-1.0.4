@@ -295,7 +295,7 @@ class TitleState extends MusicBeatState
 
 	var useIdle:Bool = false;
 	var musicBPM:Float = 102;
-	var danceLeftFrames:Array<Int> =;
+	var danceLeftFrames:Array<Int> = [];
 	var danceRightFrames:Array<Int> =;
 
 	function loadJsonData()
