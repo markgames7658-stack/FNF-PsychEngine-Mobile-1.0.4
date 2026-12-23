@@ -296,7 +296,7 @@ class TitleState extends MusicBeatState
 	var useIdle:Bool = false;
 	var musicBPM:Float = 102;
 	var danceLeftFrames:Array<Int> = [];
-	var danceRightFrames:Array<Int> =;
+	var danceRightFrames:Array<Int> =[];
 
 	function loadJsonData()
 	{
@@ -357,8 +357,8 @@ class TitleState extends MusicBeatState
 			case 'BBPANZU':
 				characterImage = 'BBBump';
 				animationName = 'BB Title Bump';
-				danceLeftFrames =;
-				danceRightFrames =;
+				danceLeftFrames =[];
+				danceRightFrames =[];
 				gfPosition.x += 45;
 				gfPosition.y += 100;
 			case 'PESSY':
@@ -366,8 +366,8 @@ class TitleState extends MusicBeatState
 				animationName = 'Pessy Title Bump';
 				gfPosition.x += 165;
 				gfPosition.y += 60;
-				danceLeftFrames =;
-				danceRightFrames =;
+				danceLeftFrames =[];
+				danceRightFrames =[];
 		}
 	}
 
