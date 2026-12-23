@@ -1,8 +1,7 @@
-package states;import flixel.addons.transition.FlxTransitionableState;
-
+package states;
 
 import backend.WeekData;
-
+import flixel.addons.transition.FlxTransitionableState;
 import flixel.input.keyboard.FlxKey;
 import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.graphics.frames.FlxFrame;
@@ -18,15 +17,13 @@ import flixel.FlxCamera;
 import flixel.tweens.FlxTween;
 import flixel.tweens.FlxEase;
 import haxe.Json;
-
 import openfl.Assets;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
-
 import shaders.ColorSwap;
-
 import states.StoryMenuState;
 import states.MainMenuState;
+import states.RetroMainMenu;
 import states.RetroTitleWarnings;
 
 typedef TitleData =
@@ -105,21 +102,22 @@ class TitleState extends MusicBeatState
 		#elseif CHARTING
 		MusicBeatState.switchState(new ChartingState());
 		#else
-		if(!warningsShown && !initialized && (FlxG.save.data.retroTitleDisclaimer != true || FlxG.save.data.retroTitleDisclaimerSuggestive != true))
+		if (!initialized && !warningsShown && (FlxG.save.data.retroTitleDisclaimer != true || FlxG.save.data.retroTitleDisclaimerSuggestive != true))
 		{
 			warningsShown = true;
 			FlxTransitionableState.skipNextTransIn = true;
 			FlxTransitionableState.skipNextTransOut = true;
 			MusicBeatState.switchState(new RetroTitleWarnings());
+			return;
 		}
-		else if(FlxG.save.data.flashing == null && !FlashingState.leftState)
+
+		if (FlxG.save.data.flashing == null)
 		{
-			FlxTransitionableState.skipNextTransIn = true;
-			FlxTransitionableState.skipNextTransOut = true;
-			MusicBeatState.switchState(new FlashingState());
+			FlxG.save.data.flashing = true;
+			FlxG.save.flush();
 		}
-		else
-			startIntro();
+
+		startIntro();
 		#end
 	}
 
@@ -129,7 +127,6 @@ class TitleState extends MusicBeatState
 	var titleText:FlxSprite;
 	var swagShader:ColorSwap = null;
 
-	// WRATH PHASE 2 BACKGROUND
 	function createWrathBackground():Void
 	{
 		var bg3 = new FlxSprite(-600, -500).loadGraphic(Paths.image('stages/Wrath/wrath_sky'));
@@ -202,7 +199,6 @@ class TitleState extends MusicBeatState
 		#if TITLE_SCREEN_EASTER_EGG easterEggData(); #end
 		Conductor.bpm = musicBPM;
 
-		// Add Wrath background first
 		createWrathBackground();
 
 		logoBl = new FlxSprite(logoPosition.x, logoPosition.y);
@@ -290,7 +286,6 @@ class TitleState extends MusicBeatState
 		else
 			initialized = true;
 	}
-
 	var characterImage:String = 'gfDanceTitle';
 	var animationName:String = 'gfDance';
 
@@ -300,8 +295,8 @@ class TitleState extends MusicBeatState
 
 	var useIdle:Bool = false;
 	var musicBPM:Float = 102;
-	var danceLeftFrames:Array<Int> = [15,16,17,18,19,20,21,22,23,24,25,26,27,28,29];
-	var danceRightFrames:Array<Int> = [30,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
+	var danceLeftFrames:Array<Int> =;
+	var danceRightFrames:Array<Int> =;
 
 	function loadJsonData()
 	{
@@ -362,8 +357,8 @@ class TitleState extends MusicBeatState
 			case 'BBPANZU':
 				characterImage = 'BBBump';
 				animationName = 'BB Title Bump';
-				danceLeftFrames = [14,15,16,17,18,19,20,21,22,23,24,25,26,27];
-				danceRightFrames = [27,0,1,2,3,4,5,6,7,8,9,10,11,12,13];
+				danceLeftFrames =;
+				danceRightFrames =;
 				gfPosition.x += 45;
 				gfPosition.y += 100;
 			case 'PESSY':
@@ -371,8 +366,8 @@ class TitleState extends MusicBeatState
 				animationName = 'Pessy Title Bump';
 				gfPosition.x += 165;
 				gfPosition.y += 60;
-				danceLeftFrames = [29,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
-				danceRightFrames = [15,16,17,18,19,20,21,22,23,24,25,26,27,28];
+				danceLeftFrames =;
+				danceRightFrames =;
 		}
 	}
 
@@ -458,7 +453,7 @@ class TitleState extends MusicBeatState
 
 				new FlxTimer().start(1, function(tmr:FlxTimer)
 				{
-					MusicBeatState.switchState(new MainMenuState());
+					MusicBeatState.switchState(new RetroMainMenu());
 					closedState = true;
 				});
 			}
@@ -692,43 +687,37 @@ class TitleState extends MusicBeatState
 				{
 					remove(ngSpr);
 					remove(credGroup);
-					FlxG.camera.flash(FlxColor.WHITE, 3);
-
-					sound.onComplete = function()
-					{
-						FlxG.sound.playMusic(Paths.music('freakyMenu'), 0);
-						FlxG.sound.music.fadeIn(4, 0, 0.7);
-						transitioning = false;
-
-						#if ACHIEVEMENTS_ALLOWED
-						if(easteregg == 'PESSY')
-							Achievements.unlock('pessy_easter_egg');
-						#end
-					};
-				}
-			}
-			else #end
-			{
-				remove(ngSpr);
-				remove(credGroup);
-				FlxG.camera.flash(FlxColor.WHITE, 4);
-
-				var easteregg:String = FlxG.save.data.psychDevsEasterEgg;
-				if (easteregg == null) easteregg = '';
-				easteregg = easteregg.toUpperCase();
-
-				#if TITLE_SCREEN_EASTER_EGG
-				if(easteregg == 'SHADOW')
-				{
-					FlxG.sound.music.fadeOut();
-
-					if(FreeplayState.vocals != null)
-						FreeplayState.vocals.fadeOut();
-				}
-				#end
-			}
-
-			skippedIntro = true;
-		}
-	}
+FlxG.camera.flash(FlxColor.WHITE, 3);
+sound.onComplete = function()
+{
+FlxG.sound.playMusic(Paths.music('freakyMenu'), 0);
+FlxG.sound.music.fadeIn(4, 0, 0.7);
+transitioning = false;
+#if ACHIEVEMENTS_ALLOWED
+if(easteregg == 'PESSY')
+Achievements.unlock('pessy_easter_egg');
+#end
+};
+}
+}
+else #end
+{
+remove(ngSpr);
+remove(credGroup);
+FlxG.camera.flash(FlxColor.WHITE, 4);
+var easteregg:String = FlxG.save.data.psychDevsEasterEgg;
+if (easteregg == null) easteregg = '';
+easteregg = easteregg.toUpperCase();
+#if TITLE_SCREEN_EASTER_EGG
+if(easteregg == 'SHADOW')
+{
+FlxG.sound.music.fadeOut();
+if(FreeplayState.vocals != null)
+FreeplayState.vocals.fadeOut();
+}
+#end
+}
+skippedIntro = true;
+}
+}
 }
