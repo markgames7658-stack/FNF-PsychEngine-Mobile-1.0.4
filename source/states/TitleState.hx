@@ -342,7 +342,6 @@ class TitleState extends MusicBeatState
 
 		var easterEgg:String = FlxG.save.data.psychDevsEasterEgg;
 
-FlxG.sound.play(Paths.sound('JinglePessy'));
 default:
 remove(ngSpr);
 remove(credGroup);
