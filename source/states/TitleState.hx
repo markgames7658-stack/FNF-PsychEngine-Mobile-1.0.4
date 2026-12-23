@@ -407,7 +407,7 @@ class TitleState extends MusicBeatState
 
 				titleText.color = FlxColor.interpolate(titleTextColors.shift(), titleTextColors.pop(), timer);
 				titleTextColors = [0xFF33FFFF, 0xFF3333CC];
-				titleText.alpha = FlxMath.lerp(titleTextAlphas.Last(), titleTextAlphas.last(), timer);
+				titleText.alpha = FlxMath.lerp(1, 0.64, timer);
 			}
 
 			if(pressedEnter)
