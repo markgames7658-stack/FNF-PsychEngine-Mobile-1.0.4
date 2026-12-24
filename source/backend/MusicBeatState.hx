@@ -3,7 +3,8 @@ package backend;
 import flixel.FlxState;
 import backend.PsychCamera;
 
-class MusicBeatState extends FlxState
+class MusicBeatState extends mobile.backend.MobileBeatState
+
 {
 	private var curSection:Int = 0;
 	private var stepsToDo:Int = 0;
