@@ -425,7 +425,7 @@ class TitleState extends MusicBeatState
 
 				new FlxTimer().start(1, function(tmr:FlxTimer)
 				{
-					MusicBeatState.switchState(new RetroMainMenu());
+					MusicBeatState.switchState(new MainMenuState());
 					closedState = true;
 				});
 			}
