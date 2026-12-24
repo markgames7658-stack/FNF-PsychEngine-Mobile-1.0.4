@@ -2,9 +2,10 @@ package backend;
 
 import flixel.FlxState;
 import backend.PsychCamera;
+import mobile.objects.TouchPad;
+import mobile.backend.MobileControls;
 
-class MusicBeatState extends mobile.backend.MobileBeatState
-
+class MusicBeatState extends FlxState
 {
 	private var curSection:Int = 0;
 	private var stepsToDo:Int = 0;
@@ -25,6 +26,90 @@ class MusicBeatState extends mobile.backend.MobileBeatState
 	public var variables:Map<String, Dynamic> = new Map<String, Dynamic>();
 	public static function getVariables()
 		return getState().variables;
+
+	public var touchPad:TouchPad;
+	public var touchPadCam:FlxCamera;
+	public var mobileControls:MobileControls;
+	public var mobileControlsCam:FlxCamera;
+
+	public function addTouchPad(DPad:String, Action:String)
+	{
+		try
+		{
+			touchPad = new TouchPad(DPad, Action);
+			add(touchPad);
+		}
+		catch (e:Dynamic)
+		{
+			trace(e);
+		}
+	}
+
+	public function removeTouchPad()
+	{
+		if (touchPad != null)
+		{
+			remove(touchPad);
+			touchPad.destroy();
+			touchPad = null;
+		}
+		if (touchPadCam != null)
+		{
+			FlxG.cameras.remove(touchPadCam);
+			touchPadCam = null;
+		}
+	}
+
+	public function addMobileControls(defaultDrawTarget:Bool = false):Void
+	{
+		try
+		{
+			mobileControls = new MobileControls();
+			mobileControlsCam = new FlxCamera();
+			mobileControlsCam.bgColor.alpha = 0;
+			FlxG.cameras.add(mobileControlsCam, defaultDrawTarget);
+			mobileControls.cameras = [mobileControlsCam];
+			mobileControls.visible = false;
+			add(mobileControls);
+		}
+		catch (e:Dynamic)
+		{
+			trace(e);
+		}
+	}
+
+	public function removeMobileControls()
+	{
+		if (mobileControls != null)
+		{
+			remove(mobileControls);
+			mobileControls.destroy();
+			mobileControls = null;
+		}
+		if (mobileControlsCam != null)
+		{
+			FlxG.cameras.remove(mobileControlsCam);
+			mobileControlsCam = null;
+		}
+	}
+
+	public function addTouchPadCamera(defaultDrawTarget:Bool = false):Void
+	{
+		if (touchPad != null)
+		{
+			touchPadCam = new FlxCamera();
+			touchPadCam.bgColor.alpha = 0;
+			FlxG.cameras.add(touchPadCam, defaultDrawTarget);
+			touchPad.cameras = [touchPadCam];
+		}
+	}
+
+	override function destroy()
+	{
+		removeTouchPad();
+		removeMobileControls();
+		super.destroy();
+	}
 
 	override function create() {
 		var skip:Bool = FlxTransitionableState.skipNextTransOut;
@@ -47,14 +132,12 @@ class MusicBeatState extends mobile.backend.MobileBeatState
 		FlxG.cameras.reset(camera);
 		FlxG.cameras.setDefaultDrawTarget(camera, true);
 		_psychCameraInitialized = true;
-		//trace('initialized psych camera ' + Sys.cpuTime());
 		return camera;
 	}
 
 	public static var timePassedOnState:Float = 0;
 	override function update(elapsed:Float)
 	{
-		//everyStep();
 		var oldStep:Int = curStep;
 		timePassedOnState += elapsed;
 
@@ -151,7 +234,6 @@ class MusicBeatState extends mobile.backend.MobileBeatState
 		FlxTransitionableState.skipNextTransIn = false;
 	}
 
-	// Custom made Trans in
 	public static function startTransition(nextState:FlxState = null)
 	{
 		if(nextState == null)
@@ -180,10 +262,9 @@ class MusicBeatState extends mobile.backend.MobileBeatState
 			beatHit();
 	}
 
-	public var stages:Array<BaseStage> = [];
+	public var stages:Array<BaseStage> = new Array<BaseStage>();
 	public function beatHit():Void
 	{
-		//trace('Beat: ' + curBeat);
 		stagesFunc(function(stage:BaseStage) {
 			stage.curBeat = curBeat;
 			stage.curDecBeat = curDecBeat;
@@ -193,7 +274,6 @@ class MusicBeatState extends mobile.backend.MobileBeatState
 
 	public function sectionHit():Void
 	{
-		//trace('Section: ' + curSection + ', Beat: ' + curBeat + ', Step: ' + curStep);
 		stagesFunc(function(stage:BaseStage) {
 			stage.curSection = curSection;
 			stage.sectionHit();
