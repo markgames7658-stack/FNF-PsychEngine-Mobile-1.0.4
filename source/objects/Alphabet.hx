@@ -28,7 +28,7 @@ class Alphabet extends FlxSpriteGroup
 	public var text(default, set):String;
 
 	public var bold:Bool = false;
-	public var letters:Array<AlphaCharacter> = [];
+	public var letters:Array<AlphaCharacter> = new Array<AlphaCharacter>();
 
 	public var isMenuItem:Bool = false;
 	public var targetY:Int = 0;
@@ -119,7 +119,7 @@ class Alphabet extends FlxSpriteGroup
 				remove(letter);
 			}
 		}
-		letters = [];
+		letters = new Array<AlphaCharacter>();
 		rows = 0;
 	}
 
@@ -209,7 +209,7 @@ class Alphabet extends FlxSpriteGroup
 		var consecutiveSpaces:Int = 0;
 
 		var xPos:Float = 0;
-		var rowData:Array<Float> = [];
+		var rowData:Array<Float> = new Array<Float>();
 		rows = 0;
 		for (i in 0...newText.length)
 		{
@@ -244,7 +244,7 @@ class Alphabet extends FlxSpriteGroup
 					letter.row = rows;
 					var off:Float = 0;
 					if(!bold) off = 2;
-					xPos += letter.width + (letter.letterOffset[0] + off) * scaleX;
+					xPos += letter.width + (letter.offsetXVal + off) * scaleX;
 					rowData[rows] = xPos;
 
 					add(letter);
@@ -313,7 +313,6 @@ class AlphaCharacter extends FlxSprite
 						allLetters.set(character, letterData);
 				}
 			}
-			//trace('Reloaded letters: $allLetters');
 		}
 		catch(e:Dynamic)
 		{
@@ -324,7 +323,8 @@ class AlphaCharacter extends FlxSprite
 
 	var parent:Alphabet;
 	public var alignOffset:Float = 0;
-	public var letterOffset:Array<Float> =;
+	public var offsetXVal:Float = 0;
+	public var offsetYVal:Float = 0;
 
 	public var row:Int = 0;
 	public var rowWidth:Float = 0;
@@ -454,31 +454,22 @@ class AlphaCharacter extends FlxSprite
 
 		updateHitbox();
 
-		if(!bold)
+		var arr:Array<Float> = null;
+		if(!bold && letterData != null)
+			arr = letterData.offsets;
+		else if(bold && letterData != null)
+			arr = letterData.offsetsBold;
+
+		if(arr != null)
 		{
-			if(letterData != null && letterData.offsets != null)
-			{
-				letterOffset[0] = letterData.offsets[0];
-				letterOffset[1] = letterData.offsets[1];
-			}
-			else
-			{
-				letterOffset[0] = 0;
-				letterOffset[1] = 0;
-			}
+			var copyArr = arr.copy();
+			offsetXVal = copyArr.shift();
+			offsetYVal = copyArr.shift();
 		}
-		else
-		{
-			if(letterData != null && letterData.offsetsBold != null)
-			{
-letterOffset[0] = letterData.offsetsBold[0];
-letterOffset[1] = letterData.offsetsBold[1];
-}
 else
 {
-letterOffset[0] = 0;
-letterOffset[1] = 0;
-}
+offsetXVal = 0;
+offsetYVal = 0;
 }
 }
 }
