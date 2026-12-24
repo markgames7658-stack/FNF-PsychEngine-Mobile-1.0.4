@@ -418,7 +418,8 @@ class MainMenuState extends MusicBeatState
 
 			var firstCenter:Float = firstItem.x + firstClip.x * firstItem.scale.x + firstClip.width * firstItem.scale.x / 2;
 			var lastCenter:Float = lastItem.x + lastClip.x * lastItem.scale.x + lastClip.width * lastItem.scale.x / 2;
-			var selectedCenter:Float = selected.x + selClip.x * selected.scale.x + selClip.width * selClip.scale.x / 2;
+			var selectedCenter:Float = selected.x + selClip.x * selected.scale.x + selClip.width * selected.scale.x / 2;
+			
 
 			var t:Float = (lastCenter != firstCenter) ? (selectedCenter - firstCenter) / (lastCenter - firstCenter) : 0;
 			activeCamFollow().setPosition(FlxMath.lerp(minCamX, maxCamX, FlxMath.bound(t, 0, 1)), baseY);
@@ -590,7 +591,7 @@ bgFront.alpha = 0;
 bgFront.cameras = [camMain];
 add(bgFront);
 FlxTween.tween(bgFront, {alpha: 1}, 0.15, {
-ease: FlxEase.cubicIn,
+ease: FlxEase.cubeIn,
 onComplete: function(_:FlxTween) { cleanupCameras(); callback(); }
 });
 }
