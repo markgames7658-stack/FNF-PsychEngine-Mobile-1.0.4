@@ -296,9 +296,361 @@ class MainMenuState extends MusicBeatState
 
 		var origXArr = pagesMenuOriginalX.slice(page, page + 1).shift();
 		var origBorderXArr = pagesMenuBorderOriginalX.slice(page, page + 1).shift();
+		for (i in 0...totalItems)
+		{
+			var item = items.slice(i, i + 1).shift();
+			var hitbox = hitboxes.slice(i, i + 1).shift();
+			var border = borders.slice(i, i + 1).shift();
+			var clip = clips.slice(i, i + 1).shift();
+			var sx:Float = item.scale.x;
+			var sy:Float = item.scale.y;
+			var borderOffset:Float = 0;
+			var hitboxOffsetX:Float = !spreading ? -155 : 20;
+			var hitboxAdjustment:Float = 0;
 
-selectItem(next, true, true); }
+			item.x = currentX - clip.x * sx;
+			item.y = baseY - (item.height / 2);
+
+			switch (i)
+			{
+				case 0:
+					item.x += (page == 0 ? 13 : 55);
+					borderOffset = (page == 0 ? 25 : -13);
+				case 1:
+					if (page == 0) item.x += 7;
+					borderOffset = 25;
+				case 2:
+					item.x += (page == 0 ? 38 : 30);
+					hitboxAdjustment -= (page == 0 ? 140 : 40);
+					borderOffset = 57;
+				case 3:
+					item.x += (page == 1 ? 40 : 60);
+			}
+
+			if (border != null)
+			{
+				border.x = item.x + item.frameWidth - (border.width / 1.5) + borderOffset;
+				border.screenCenter(Y);
+			}
+
+			var itemCenterX:Float = item.x + ((item.frameWidth * sx) / 2);
+			hitbox.width = ((item.frameWidth * 0.65) * sx) + hitboxAdjustment;
+			hitbox.height = clip.height * sy;
+			hitbox.x = itemCenterX - (hitbox.width / 2) + hitboxOffsetX;
+			hitbox.y = item.y + (clip.y * sy);
+
+			origXArr.push(item.x);
+			origBorderXArr.push(border != null ? border.x : 0);
+
+			currentX += screenWidths.slice(i, i + 1).shift() + finalSpacing;
+		}
+
+		if (spreading)
+		{
+			pagesMinCamX.insert(page, FlxG.width / 2);
+			pagesMaxCamX.insert(page, FlxG.width / 2);
+		}
+		else
+		{
+			var lastItem = items.slice(totalItems - 1, totalItems).shift();
+			var lastClip = clips.slice(totalItems - 1, totalItems).shift();
+			var minVal:Float = (FlxG.width / 2) + camMinOffset;
+			var maxVal:Float = lastItem.x + ((lastClip.x + lastClip.width) * lastItem.scale.x) - (FlxG.width / 2) + camMaxOffset;
+			if (maxVal < minVal) maxVal = minVal;
+			pagesMinCamX.insert(page, minVal);
+			pagesMaxCamX.insert(page, maxVal);
+		}
+	}
+
+	function setIdleState(?doTween:Bool = true):Void
+	{
+		hasSelection = false;
+		for (i in 0...menuItems.length)
+		{
+			var item = menuItems.slice(i, i + 1).shift();
+			if (item != null)
+			{
+				item.animation.play('bright');
+				updateItemScale(i, false, doTween);
+			}
+		}
+		idleTimer.cancel();
+	}
+
+	function updateItemScale(index:Int, isSelected:Bool, ?doTween:Bool = true):Void
+	{
+		var item = menuItems.slice(index, index + 1).shift();
+		if (item == null) return;
+		var baseScale:Float = pagesMenuFullScale.slice(currentPage, currentPage + 1).shift().slice(index, index + 1).shift();
+		var targetScale:Float = isSelected ? baseScale * 1.03 : baseScale;
+		FlxTween.cancelTweensOf(item.scale);
+		if (doTween)
+			FlxTween.tween(item.scale, {x: targetScale, y: targetScale}, 0.3, {ease: FlxEase.circOut});
+		else
+			item.scale.set(targetScale, targetScale);
+	}
+
+	function selectItem(index:Int, playSound:Bool = true, ?moveCam:Bool = false):Void
+	{
+		if (index < 0 || index >= menuItems.length) return;
+		hasSelection = true;
+		selectedIndex = index;
+
+		for (i in 0...menuItems.length)
+		{
+			var isThisSelected:Bool = (i == selectedIndex);
+			var item = menuItems.slice(i, i + 1).shift();
+			if (item != null)
+			{
+				item.animation.play(isThisSelected ? 'bright' : 'dark');
+				updateItemScale(i, isThisSelected, true);
+			}
+		}
+
+		if (moveCam && menuItems.length > 1)
+		{
+			var firstItem = menuItems.slice(0, 1).shift();
+			var lastItem = menuItems.slice(menuItems.length - 1, menuItems.length).shift();
+			var selected = menuItems.slice(selectedIndex, selectedIndex + 1).shift();
+			var firstClip = menuClips.slice(0, 1).shift();
+			var lastClip = menuClips.slice(menuClips.length - 1, menuClips.length).shift();
+			var selClip = menuClips.slice(selectedIndex, selectedIndex + 1).shift();
+
+			var firstCenter:Float = firstItem.x + firstClip.x * firstItem.scale.x + firstClip.width * firstItem.scale.x / 2;
+			var lastCenter:Float = lastItem.x + lastClip.x * lastItem.scale.x + lastClip.width * lastItem.scale.x / 2;
+			var selectedCenter:Float = selected.x + selClip.x * selected.scale.x + selClip.width * selClip.scale.x / 2;
+
+			var t:Float = (lastCenter != firstCenter) ? (selectedCenter - firstCenter) / (lastCenter - firstCenter) : 0;
+			activeCamFollow().setPosition(FlxMath.lerp(minCamX, maxCamX, FlxMath.bound(t, 0, 1)), baseY);
+		}
+
+		if (playSound) FlxG.sound.play(Paths.sound('scrollMenu'));
+		idleTimer.cancel();
+		idleTimer.start(3.0, function(_:FlxTimer) { setIdleState(true); });
+	}
+
+	function confirmSelection():Void
+	{
+		if (!hasSelection || isBusy || isExiting || selectedIndex < 0 || selectedIndex >= menuItems.length) return;
+		isBusy = true;
+		canNavigate = false;
+		idleTimer.cancel();
+		var callback:Dynamic = menuCallbacks.slice(selectedIndex, selectedIndex + 1).shift();
+		new FlxTimer().start(0.12, function(_:FlxTimer)
+		{
+			isBusy = false;
+			rememberedSelectedIndex = selectedIndex;
+			if (callback != null) callback();
+		});
+	}
+
+	function goToStory():Void
+	{
+		FlxG.sound.play(Paths.sound('confirmMenu'));
+		startExitState(function() { WeekData.reloadWeekFiles(true); MusicBeatState.switchState(new StoryMenuState()); });
+	}
+
+	function goToFreeplay():Void
+	{
+		FlxG.sound.play(Paths.sound('confirmMenu'));
+		startExitState(function() { WeekData.reloadWeekFiles(false); MusicBeatState.switchState(new FreeplayState()); });
+	}
+
+	function goToOptions():Void
+	{
+		FlxG.sound.play(Paths.sound('confirmMenu'));
+		startExitState(function() { OptionsState.onPlayState = false; MusicBeatState.switchState(new OptionsState()); });
+	}
+
+	function goToCredits():Void
+	{
+		FlxG.sound.play(Paths.sound('confirmMenu'));
+		startExitState(function() { MusicBeatState.switchState(new CreditsState()); });
+	}
+
+	function openTrophyState():Void
+	{
+		#if ACHIEVEMENTS_ALLOWED
+		FlxG.sound.play(Paths.sound('confirmMenu'));
+		startExitState(function() { MusicBeatState.switchState(new AchievementsMenuState()); });
+		#else
+		interactLocked();
+		#end
+	}
+
+	function interactLocked():Void
+	{
+		if (isBusy || isExiting) return;
+		FlxG.sound.play(Paths.sound('cancelMenu'));
+		camMain.shake(0.003, 0.1, null, true);
+		camExtras.shake(0.003, 0.1, null, true);
+		isBusy = false;
+		canNavigate = true;
+		isExiting = false;
+	}
+
+	function goToExtras():Void
+	{
+		if (isBusy || isExiting || currentPage != 0) return;
+		FlxG.sound.play(Paths.sound('confirmMenu'));
+		setIdleState(true);
+		startPageTransition(1);
+	}
+
+	function goBackToMain():Void
+	{
+		if (isBusy || isExiting || currentPage != 1) return;
+		FlxG.sound.play(Paths.sound('cancelMenu'));
+		setIdleState(false);
+		startPageTransition(0);
+	}
+
+	function startPageTransition(toPage:Int):Void
+	{
+		isBusy = true;
+		canNavigate = false;
+		idleTimer.cancel();
+		if (toPage == 1) camExtras.visible = true;
+
+		var goingForward:Bool = (toPage == 1);
+		var hiddenPage:Int = goingForward ? 0 : 1;
+
+		var hiddenItems = pagesMenuItems.slice(hiddenPage, hiddenPage + 1).shift();
+		var hiddenHitboxes = pagesMenuHitboxes.slice(hiddenPage, hiddenPage + 1).shift();
+		var hiddenBorders = pagesMenuBorders.slice(hiddenPage, hiddenPage + 1).shift();
+		var hiddenOrigX = pagesMenuOriginalX.slice(hiddenPage, hiddenPage + 1).shift();
+		var hiddenBorderOrigX = pagesMenuBorderOriginalX.slice(hiddenPage, hiddenPage + 1).shift();
+
+		var revealedItems = pagesMenuItems.slice(toPage, toPage + 1).shift();
+		var revealedBorders = pagesMenuBorders.slice(toPage, toPage + 1).shift();
+		var revealedOrigX = pagesMenuOriginalX.slice(toPage, toPage + 1).shift();
+		var revealedBorderOrigX = pagesMenuBorderOriginalX.slice(toPage, toPage + 1).shift();
+
+		var c1StartX:Float = -FlxG.width * 0.1;
+		var c2StartX:Float = FlxG.width / 2;
+		var curtainMoveDist:Float = FlxG.width * 0.6;
+
+		var easeCurtain = goingForward ? FlxEase.expoOut : FlxEase.expoIn;
+		FlxTween.tween(bgCurtainBorders.slice(0, 1).shift(), {x: goingForward ? (c1StartX - curtainMoveDist) : c1StartX}, pageTransitionTime, {ease: easeCurtain});
+		FlxTween.tween(bgCurtainBorders.slice(1, 2).shift(), {x: goingForward ? (c2StartX + curtainMoveDist) : c2StartX}, pageTransitionTime, {ease: easeCurtain});
+
+		for (i in 0...hiddenItems.length)
+		{
+			var offset:Float = goingForward ? ((i < 2 ? -1 : 1) * pageSlideDistance) : 0;
+			FlxTween.tween(hiddenItems.slice(i, i + 1).shift(), {x: hiddenOrigX.slice(i, i + 1).shift() + offset}, pageTransitionTime, {ease: FlxEase.quintIn});
+			var hBorder = hiddenBorders.slice(i, i + 1).shift();
+			if (hBorder != null)
+				FlxTween.tween(hBorder, {x: hiddenBorderOrigX.slice(i, i + 1).shift() + offset}, pageTransitionTime, {ease: FlxEase.quintIn});
+			hiddenHitboxes.slice(i, i + 1).shift().exists = false;
+		}
+
+		FlxTween.tween(camExtras, {zoom: goingForward ? 1.0 : 0.9}, pageTransitionTime, {ease: goingForward ? FlxEase.quintIn : FlxEase.expoOut});
+
+		for (i in 0...revealedItems.length)
+		{
+			FlxTween.tween(revealedItems.slice(i, i + 1).shift(), {x: revealedOrigX.slice(i, i + 1).shift()}, pageTransitionTime, {ease: FlxEase.expoOut});
+			var rBorder = revealedBorders.slice(i, i + 1).shift();
+			if (rBorder != null)
+				FlxTween.tween(rBorder, {x: revealedBorderOrigX.slice(i, i + 1).shift()}, pageTransitionTime, {ease: FlxEase.expoOut});
+		}
+
+		new FlxTimer().start(pageTransitionTime, function(_:FlxTimer)
+		{
+			currentPage = toPage;
+			if (currentPage == 0) camExtras.visible = false;
+			applyActivePageData(toPage);
+			for (hitbox in menuHitboxes) hitbox.exists = true;
+			selectedIndex = 0;
+			activeCamFollow().setPosition(FlxG.width / 2 + camMinOffset, baseY);
+			resetCamera(isSpreading, activeCamera(), activeCamFollow());
+			setIdleState(false);
+			isBusy = false;
+			canNavigate = true;
+		});
+	}
+
+	function cleanupCameras():Void
+	{
+		if (camMain != null) { FlxG.cameras.remove(camMain, true); camMain = null; }
+		if (camExtras != null) { FlxG.cameras.remove(camExtras, true); camExtras = null; }
+	}
+
+	function startExitState(callback:Void->Void):Void
+	{
+		if (isExiting) return;
+		isExiting = true;
+		canNavigate = false;
+		idleTimer.cancel();
+persistentUpdate = false;
+persistentDraw = false;
+bgFront = new FlxSprite().makeGraphic(Std.int(FlxG.width * 1.1), Std.int(FlxG.height * 1.1), FlxColor.BLACK);
+bgFront.scrollFactor.set(0, 0);
+bgFront.screenCenter();
+bgFront.alpha = 0;
+bgFront.cameras = [camMain];
+add(bgFront);
+FlxTween.tween(bgFront, {alpha: 1}, 0.15, {
+ease: FlxEase.cubicIn,
+onComplete: function(_:FlxTween) { cleanupCameras(); callback(); }
+});
 }
+function resetCamera(snap:Bool = true, ?cam:FlxCamera, ?follow:FlxObject):Void
+{
+if (cam == null) cam = FlxG.camera;
+if (follow == null) follow = camFollow;
+cam.follow(follow, null, 0.3);
+if (snap) cam.snapToTarget();
+}
+function activeCamera():FlxCamera { return currentPage == 0 ? camMain : camExtras; }
+function activeCamFollow():FlxObject { return currentPage == 0 ? camFollow : camFollowExtras; }
+override function update(elapsed:Float):Void
+{
+super.update(elapsed);
+if (!canNavigate || isBusy || isExiting) return;
+var activeCam = activeCamera();
+#if mobile
+for (touch in FlxG.touches.justStarted())
+{
+for (i in 0...menuHitboxes.length)
+{
+var hitbox = menuHitboxes.slice(i, i + 1).shift();
+if (hitbox != null && hitbox.exists && touch.overlaps(hitbox, activeCam))
+{
+if (!hasSelection || i != selectedIndex) selectItem(i, true, true);
+else confirmSelection();
+return;
+}
+}
+}
+#else
+if (FlxG.mouse.justPressed)
+{
+for (i in 0...menuHitboxes.length)
+{
+var hitbox = menuHitboxes.slice(i, i + 1).shift();
+if (hitbox != null && hitbox.exists && FlxG.mouse.overlaps(hitbox, activeCam))
+{
+if (!hasSelection || i != selectedIndex) selectItem(i, true, true);
+else confirmSelection();
+return;
+}
+}
+}
+#end
+if (controls.UI_LEFT_P || controls.UI_UP_P)
+{
+var next:Int = selectedIndex - 1;
+if (!hasSelection) selectItem(selectedIndex, true, true);
+else { if (next < 0) next = menuItems.length - 1; selectItem(next, true, true); }
+}
+if (controls.UI_RIGHT_P || controls.UI_DOWN_P)
+{
+var next:Int = selectedIndex + 1;
+if (!hasSelection) selectItem(selectedIndex, true, true);
+else { if (next >= menuItems.length) next = 0; selectItem(next, true, true); }
+}
+
+
 if (controls.ACCEPT && hasSelection) { confirmSelection(); return; }
 var backPressed:Bool = controls.BACK;
 #if android
