@@ -1,20 +1,7 @@
 package objects;
 
-import flixel.graphics.frames.FlxAtlasFrames;
-import flixel.math.FlxPoint;
-import openfl.utils.Assets;
 import haxe.Json;
-
-typedef Letter = {
-	?anim:Null<String>,
-	?offsets:Array<Float>,
-	?offsetsBold:Array<Float>
-}
-
-typedef AlphabetFile = {
-	var characters:Dynamic;
-	var allowed:String;
-}
+import openfl.utils.Assets;
 
 enum Alignment
 {
@@ -87,7 +74,7 @@ class Alphabet extends FlxSpriteGroup
 				default:
 					newOffset = 0;
 			}
-
+	
 			letter.offset.x -= letter.alignOffset;
 			letter.alignOffset = newOffset * scale.x;
 			letter.offset.x += letter.alignOffset;
@@ -123,11 +110,11 @@ class Alphabet extends FlxSpriteGroup
 		rows = 0;
 	}
 
-	public function setScale(newX:Float, ?newY:Null<Float> = null)
+	public function setScale(newX:Float, newY:Null<Float> = null)
 	{
 		var lastX:Float = scale.x;
 		var lastY:Float = scale.y;
-		if (newY == null) newY = newX;
+		if(newY == null) newY = newX;
 		@:bypassAccessor
 			scaleX = newX;
 		@:bypassAccessor
@@ -160,8 +147,10 @@ class Alphabet extends FlxSpriteGroup
 		return value;
 	}
 
-	public function softReloadLetters(ratioX:Float, ratioY:Float)
+	public function softReloadLetters(ratioX:Float = 1, ratioY:Null<Float> = null)
 	{
+		if(ratioY == null) ratioY = ratioX;
+
 		for (letter in letters)
 		{
 			if(letter != null)
@@ -225,6 +214,7 @@ class Alphabet extends FlxSpriteGroup
 					if (consecutiveSpaces > 0)
 					{
 						xPos += 28 * consecutiveSpaces * scaleX;
+						rowData[rows] = xPos;
 						if(!bold && xPos >= FlxG.width * 0.65)
 						{
 							xPos = 0;
@@ -233,18 +223,18 @@ class Alphabet extends FlxSpriteGroup
 					}
 					consecutiveSpaces = 0;
 
-					var letter:AlphaCharacter = recycle(AlphaCharacter);
+					var letter:AlphaCharacter = cast recycle(AlphaCharacter, true);
 					letter.scale.x = scaleX;
 					letter.scale.y = scaleY;
 					letter.rowWidth = 0;
 
-					letter.setupAlphaCharacter(xPos, rows * Y_PER_ROW * scaleY, character, bold);
+					letter.setupAlphaCharacter(xPos, rows * Y_PER_ROW * scale.y, character, bold);
 					@:privateAccess letter.parent = this;
 
 					letter.row = rows;
 					var off:Float = 0;
 					if(!bold) off = 2;
-					xPos += letter.width + (letter.offsetXVal + off) * scaleX;
+					xPos += letter.width + (letter.letterOffset[0] + off) * scale.x;
 					rowData[rows] = xPos;
 
 					add(letter);
@@ -260,11 +250,17 @@ class Alphabet extends FlxSpriteGroup
 
 		for (letter in letters)
 		{
-			letter.rowWidth = rowData[letter.row];
+			letter.rowWidth = rowData[letter.row] / scale.x;
 		}
 
 		if(letters.length > 0) rows++;
 	}
+}
+
+typedef Letter = {
+	?anim:Null<String>,
+	?offsets:Array<Float>,
+	?offsetsBold:Array<Float>
 }
 
 class AlphaCharacter extends FlxSprite
@@ -275,56 +271,59 @@ class AlphaCharacter extends FlxSprite
 
 	public static function loadAlphabetData(request:String = 'alphabet')
 	{
-		var path:String = Paths.getPath('images/$request.json', TEXT);
+		var path:String = Paths.getPath('images/$request.json');
 		#if MODS_ALLOWED
 		if(!FileSystem.exists(path))
 		#else
-		if(!Assets.exists(path))
+		if(!Assets.exists(path, TEXT))
 		#end
-			path = Paths.getPath('images/alphabet.json', TEXT);
+			path = Paths.getPath('images/alphabet.json');
 
 		allLetters = new Map<String, Null<Letter>>();
 		try
 		{
 			#if MODS_ALLOWED
-			var data:AlphabetFile = Json.parse(File.getContent(path));
+			var data:Dynamic = Json.parse(File.getContent(path));
 			#else
-			var data:AlphabetFile = Json.parse(Assets.getText(path));
+			var data:Dynamic = Json.parse(Assets.getText(path));
 			#end
 
-			if (data.allowed != null && data.allowed.length > 0)
+			if(data.allowed != null && data.allowed.length > 0)
 			{
 				for (i in 0...data.allowed.length)
 				{
 					var char:String = data.allowed.charAt(i);
-					if (char == ' ') continue;
-
+					if(char == ' ') continue;
+					
 					allLetters.set(char.toLowerCase(), null);
 				}
 			}
 
-			if (data.characters != null)
+			if(data.characters != null)
 			{
 				for (char in Reflect.fields(data.characters))
 				{
 					var letterData = Reflect.field(data.characters, char);
-					var character:String = char.toLowerCase();
-					if (allLetters.exists(character))
-						allLetters.set(character, letterData);
+					var character:String = char.toLowerCase().substr(0, 1);
+					if((letterData.animation != null || letterData.normal != null || letterData.bold != null) && allLetters.exists(character))
+						allLetters.set(character, {anim: letterData.animation, offsets: letterData.normal, offsetsBold: letterData.bold});
 				}
 			}
+			trace('Reloaded letters successfully ($path)!');
 		}
 		catch(e:Dynamic)
 		{
-			FlxG.log.error('Error on loading alphabet: $e');
-			trace('Error on loading alphabet: $e');
+			FlxG.log.error('Error on loading alphabet data: $e');
+			trace('Error on loading alphabet data: $e');
 		}
+
+		if(!allLetters.exists('?'))
+			allLetters.set('?', {anim: 'question'});
 	}
 
 	var parent:Alphabet;
 	public var alignOffset:Float = 0;
-	public var offsetXVal:Float = 0;
-	public var offsetYVal:Float = 0;
+	public var letterOffset:Array<Float> = [0.0, 0.0];
 
 	public var row:Int = 0;
 	public var rowWidth:Float = 0;
@@ -335,28 +334,56 @@ class AlphaCharacter extends FlxSprite
 		image = 'alphabet';
 		antialiasing = ClientPrefs.data.antialiasing;
 	}
-
-	public function setupAlphaCharacter(x:Float, y:Float, ?character:String = null, ?bold:Bool = null)
+	
+	public var curLetter:Letter = null;
+	public function setupAlphaCharacter(x:Float, y:Float, ?character:String = null, ?bold:Null<Bool> = null)
 	{
 		this.x = x;
 		this.y = y;
 
 		if(parent != null)
 		{
-			if(bold != null)
-				this.bold = bold;
-			this.image = parent.image;
+			if(bold == null)
+				bold = parent.bold;
+			this.scale.x = parent.scaleX;
+			this.scale.y = parent.scaleY;
 		}
-
+		
 		if(character != null)
 		{
 			this.character = character;
-			var lowercase:String = character.toLowerCase();
-			var isAlphabet:Bool = isTypeAlphabet(character);
-			if(allLetters.exists(lowercase))
-				setLetter(allLetters.get(lowercase), lowercase, isAlphabet);
-			else
-				setLetter(allLetters.get('?'), '?', isAlphabet);
+			curLetter = null;
+			var lowercase:String = this.character.toLowerCase();
+			if(allLetters.exists(lowercase)) curLetter = allLetters.get(lowercase);
+			else curLetter = allLetters.get('?');
+
+			var postfix:String = '';
+			if(!bold)
+			{
+				if(isTypeAlphabet(lowercase))
+				{
+					if(lowercase != this.character)
+						postfix = ' uppercase';
+					else
+						postfix = ' lowercase';
+				}
+				else postfix = ' normal';
+			}
+			else postfix = ' bold';
+
+			var alphaAnim:String = lowercase;
+			if(curLetter != null && curLetter.anim != null) alphaAnim = curLetter.anim;
+
+			var anim:String = alphaAnim + postfix;
+			animation.addByPrefix(anim, anim, 24);
+			animation.play(anim, true);
+			if(animation.curAnim == null)
+			{
+				if(postfix != ' bold') postfix = ' normal';
+				anim = 'question' + postfix;
+				animation.addByPrefix(anim, anim, 24);
+				animation.play(anim, true);
+			}
 		}
 		updateHitbox();
 	}
@@ -373,7 +400,7 @@ class AlphaCharacter extends FlxSprite
 
 	private function set_image(name:String)
 	{
-		if (frames == null)
+		if(frames == null)
 		{
 			image = name;
 			frames = Paths.getSparrowAtlas(name);
@@ -387,89 +414,56 @@ class AlphaCharacter extends FlxSprite
 		}
 		image = name;
 		frames = Paths.getSparrowAtlas(name);
+		if (parent != null)
+		{
+			this.scale.x = parent.scaleX;
+			this.scale.y = parent.scaleY;
+		}
+		alignOffset = 0;
+		
 		if (lastAnim != null)
 		{
 			animation.addByPrefix(lastAnim, lastAnim, 24);
 			animation.play(lastAnim, true);
-
+			
 			updateHitbox();
 		}
 		return name;
 	}
 
-	public function setLetter(letterData:Letter, character:String, isAlphabet:Bool)
+	public function updateLetterOffset()
 	{
-		var specialAnim:Bool = false;
-		var animName:String = character;
-		if(letterData != null)
+		if (animation.curAnim == null)
 		{
-			if(letterData.anim != null)
-			{
-				animName = letterData.anim;
-				specialAnim = true;
-			}
-			else
-			{
-				if(isAlphabet)
-				{
-					if(bold)
-						animName = character.toUpperCase() + ' bold';
-					else
-						animName = character.toLowerCase() + ' lowercase';
-				}
-				else
-				{
-					if(bold)
-						animName = character + ' bold';
-					else
-						animName = character + ' normal';
-				}
-			}
-		}
-		else
-		{
-			if(isAlphabet)
-			{
-				if(bold)
-					animName = character.toUpperCase() + ' bold';
-				else
-					animName = character.toLowerCase() + ' lowercase';
-			}
-			else
-			{
-				if(bold)
-					animName = character + ' bold';
-				else
-					animName = character + ' normal';
-			}
-		}
-
-		animation.addByPrefix(animName, animName, 24);
-		animation.play(animName, true);
-		if(animation.curAnim == null)
-		{
-			if(animName != '?') setLetter(allLetters.get('?'), '?', isAlphabet);
+			trace(character);
 			return;
 		}
 
-		updateHitbox();
-
-		var arr:Array<Float> = null;
-		if(!bold && letterData != null)
-			arr = letterData.offsets;
-		else if(bold && letterData != null)
-			arr = letterData.offsetsBold;
-
-		if(arr != null)
+		var add:Float = 110;
+		if(animation.curAnim.name.endsWith('bold'))
 		{
-			var copyArr = arr.copy();
-			offsetXVal = copyArr.shift();
-			offsetYVal = copyArr.shift();
-		}
+			if(curLetter != null && curLetter.offsetsBold != null)
+			{
+				letterOffset[0] = curLetter.offsetsBold[0];
+letterOffset[1] = curLetter.offsetsBold[1];
+}
+add = 70;
+}
 else
 {
-offsetXVal = 0;
-offsetYVal = 0;
+if(curLetter != null && curLetter.offsets != null)
+{
+letterOffset[0] = curLetter.offsets[0];
+letterOffset[1] = curLetter.offsets[1];
 }
+}
+add *= scale.y;
+offset.x += letterOffset[0] * scale.x;
+offset.y += letterOffset[1] * scale.y - (add - height);
+}
+override public function updateHitbox()
+{
+super.updateHitbox();
+updateLetterOffset();
 }
 }
