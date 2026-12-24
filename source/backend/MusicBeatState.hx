@@ -3,7 +3,7 @@ package backend;
 import flixel.FlxState;
 import backend.PsychCamera;
 import mobile.objects.TouchPad;
-import mobile.backend.MobileControls;
+import mobile.objects.MobileControls;
 
 class MusicBeatState extends FlxState
 {
@@ -29,7 +29,7 @@ class MusicBeatState extends FlxState
 
 	public var touchPad:TouchPad;
 	public var touchPadCam:FlxCamera;
-	public var mobileControls:MobileControls;
+	public var mobileControls:Dynamic;
 	public var mobileControlsCam:FlxCamera;
 
 	public function addTouchPad(DPad:String, Action:String)
