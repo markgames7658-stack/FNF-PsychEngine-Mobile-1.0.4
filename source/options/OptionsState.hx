@@ -1,8 +1,9 @@
-package states;
+package options;
 
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
+import flixel.math.FlxMath;
 import flixel.math.FlxPoint;
 import flixel.text.FlxText;
 import flixel.text.FlxTextBorderStyle;
@@ -12,10 +13,8 @@ import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
 import objects.BGSprite;
 import states.MainMenuState;
-import states.RetroAchievements;
-import states.RetroLanguage;
 
-enum OptionType
+enum OptionItemType
 {
 	CHECKBOX;
 	NUMBER;
@@ -23,12 +22,12 @@ enum OptionType
 	ENUM;
 }
 
-typedef CustomOption =
+typedef OptionItemConfig =
 {
 	var name:String;
 	var description:String;
 	var id:String;
-	var type:OptionType;
+	var type:OptionItemType;
 	@:optional var defaultValue:Dynamic;
 	@:optional var min:Float;
 	@:optional var max:Float;
@@ -39,8 +38,10 @@ typedef CustomOption =
 	@:optional var available:Bool;
 }
 
-class RetroOptionsState extends MusicBeatState
+class OptionsState extends MusicBeatState
 {
+	public static var onPlayState:Bool = false;
+
 	var camMenu:FlxCamera;
 
 	var canUpdate:Bool = false;
@@ -56,7 +57,6 @@ class RetroOptionsState extends MusicBeatState
 	var dozircShake:Bool = false;
 	var dozircShakeIntensity:Float = 0.005;
 	var hasChangedButtonPos:Bool = false;
-	var isFrontBgFadingIn:Bool = false;
 	var isShuttingDown:Bool = false;
 	var idleTimer:FlxTimer;
 	var sleepStageTimer:FlxTimer;
@@ -89,7 +89,7 @@ class RetroOptionsState extends MusicBeatState
 	var hasBuilt:Bool = false;
 
 	var taskBarApps:Array<FlxSprite> = new Array<FlxSprite>();
-	var browserOpenForApp:Int = -1; // -1 = no app opened
+	var browserOpenForApp:Int = -1;
 	var appURLs:Map<Int, String> = [
 		1 => "infernet.cum",
 		2 => "beebay.cash",
@@ -109,7 +109,7 @@ class RetroOptionsState extends MusicBeatState
 	var signTextY:Float = 0;
 	var signArrowsY:Float = 0;
 
-	var retroOptions:Array<CustomOption> = new Array<CustomOption>();
+	var optionConfigs:Array<OptionItemConfig> = new Array<OptionItemConfig>();
 	var optionNames:Array<String> = [
 		"Preferences",
 		"Controls",
@@ -142,11 +142,11 @@ class RetroOptionsState extends MusicBeatState
 		FlxG.cameras.reset(camMenu);
 		FlxG.cameras.setDefaultDrawTarget(camMenu, true);
 
-		initRetroOptions();
+		initOptionConfigs();
 		hasAddedOptions = false;
 		hasUpdatedBgSprite = false;
 
-		var customMenusFlag:Dynamic = getModOption("retroCustomMenus", true);
+		var customMenusFlag:Dynamic = getOptionValue("customMenus", true);
 		canUpdate = (customMenusFlag == null) ? true : Std.isOfType(customMenusFlag, Bool) ? cast customMenusFlag : true;
 
 		idleTimer = new FlxTimer();
@@ -221,7 +221,7 @@ class RetroOptionsState extends MusicBeatState
 			FlxTween.tween(fade, {alpha: 0}, 1, {ease: FlxEase.quadOut});
 		}
 
-		var introPlayed:Dynamic = getModOption('retroOptionsIntroPlayed', false);
+		var introPlayed:Dynamic = getOptionValue('optionsIntroPlayed', false);
 		if (introPlayed != true)
 		{
 			doIntro();
@@ -463,7 +463,6 @@ class RetroOptionsState extends MusicBeatState
 		overlay.screenCenter();
 		overlay.cameras = [camMenu];
 
-		RetroAchievements.deleteToasts();
 		lastMousePos = FlxPoint.get(FlxG.mouse.screenX, FlxG.mouse.screenY);
 	}
 
@@ -597,7 +596,6 @@ class RetroOptionsState extends MusicBeatState
 		if (appIndex == 6)
 		{
 			playDozircAnim('anims/oops', false, false, true);
-			RetroAchievements.grantAc('misc-incognito', true, true);
 		}
 		else if (appIndex != 6 && dozircCurAnimName == 'anims/oops')
 		{
@@ -657,10 +655,15 @@ class RetroOptionsState extends MusicBeatState
 
 		if (introBg != null && !introBg.alive) introBg.revive();
 		if (introWindozBg != null && !introWindozBg.alive) introWindozBg.revive();
-				if (windozIntroText != null && !windozIntroText.alive) windozIntroText.revive();
+		if (windozIntroText != null && !windozIntroText.alive) windozIntroText.revive();
+
+		FlxG.mouse.visible = false;
+		setOptionValue('optionsIntroPlayed', true);
+				if (FlxG.sound.music != null) FlxG.sound.music.stop();
 	}
 
 	function handleOffsetsPage():Void
+	
 	{
 		closeBrowser();
 		if (controls.BACK)
@@ -718,7 +721,7 @@ class RetroOptionsState extends MusicBeatState
 		var doesTextChangeBop:Bool = true;
 
 		var currentID:String = "";
-		for (opt in retroOptions)
+		for (opt in optionConfigs)
 		{
 			if (opt.name.toUpperCase() == nameUpper)
 			{
@@ -739,40 +742,31 @@ class RetroOptionsState extends MusicBeatState
 				signText.text = Std.string(ClientPrefs.data.framerate);
 			}
 		}
-		else if (currentID == 'retroLanguage')
-		{
-			animName = 'anims/signAlone';
-			if (signText != null)
-			{
-				signText.visible = true;
-				signText.text = RetroLanguage.t("options.language.signText", "HI");
-			}
-		}
-		else if (currentID == 'retroMechanics') animName = (getModOption("retroMechanics", true) == true) ? 'anims/online' : 'anims/offline';
-		else if (currentID == 'retroShaders') animName = (getModOption("retroShaders", true) == true) ? 'anims/glow' : 'anims/low';
-		else if (currentID == 'retroShake' && getModOption("retroShake", true) == true) animName = 'anims/shake';
-		else if (currentID == 'retroSongLength') animName = (getModOption("retroSongLength", true) == true) ? 'anims/booba' : 'anims/clock';
-		else if (currentID == 'retroSuggestive' && getModOption("retroSuggestive", true) == true) animName = 'anims/oops';
-		else if (currentID == 'retroModcharts')
+		else if (currentID == 'mechanics') animName = (getOptionValue("mechanics", true) == true) ? 'anims/online' : 'anims/offline';
+		else if (currentID == 'shaders') animName = (getOptionValue("shaders", true) == true) ? 'anims/glow' : 'anims/low';
+		else if (currentID == 'shake' && getOptionValue("shake", true) == true) animName = 'anims/shake';
+		else if (currentID == 'songLength') animName = (getOptionValue("songLength", true) == true) ? 'anims/booba' : 'anims/clock';
+		else if (currentID == 'suggestive' && getOptionValue("suggestive", true) == true) animName = 'anims/oops';
+		else if (currentID == 'modcharts')
 		{
 			animName = 'anims/signAlone';
 			if (signArrows != null)
 			{
 				signArrows.visible = true;
-				if (getModOption("retroModcharts", true) == true)
+				if (getOptionValue("modcharts", true) == true)
 				{
 					if (signArrows.animation.getByName("shake") != null) signArrows.animation.play("shake");
 				}
 				else if (signArrows.animation.getByName("idle") != null) signArrows.animation.play("idle");
 			}
 		}
-		else if (currentID == 'retroNotesTransform')
+		else if (currentID == 'notesTransform')
 		{
 			animName = 'anims/signAlone';
 			if (signArrows != null)
 			{
 				signArrows.visible = true;
-				if (getModOption("retroNotesTransform", false) == true)
+				if (getOptionValue("notesTransform", false) == true)
 				{
 					if (signArrows.animation.getByName("hazard-off") != null) signArrows.animation.play("hazard-off");
 				}
@@ -968,125 +962,123 @@ class RetroOptionsState extends MusicBeatState
 		debugText.cameras = [camMenu];
 	}
 
-	function initRetroOptions():Void
+	function initOptionConfigs():Void
 	{
-		var langVal:Dynamic = getModOption("retroLanguage", "en_US");
-		RetroLanguage.updateLanguage(langVal != null ? Std.string(langVal) : "en_US");
-		retroOptions = [
+		optionConfigs = [
 			{
-				name: "Vs. RetroSpecter",
-				description: RetroLanguage.t("options.mod_desc"),
-				id: "retroPrefsTitle",
-				type: OptionType.ENUM,
+				name: "Preferences",
+				description: "Custom menu and gameplay settings",
+				id: "prefsTitle",
+				type: OptionItemType.ENUM,
 				enumValues: [" " => null],
 				defaultEnumKey: " "
 			},
 			{
-				id: "retroLanguage",
-				type: OptionType.ENUM,
-				name: RetroLanguage.t("options.language"),
-				description: RetroLanguage.t("options.language.desc"),
+				id: "language",
+				type: OptionItemType.ENUM,
+				name: "Language",
+				description: "Select menu language",
 				enumValues: [
 					"en_US" => "en_US",
 					"pt_BR" => "pt_BR",
 					"es_ES" => "es_ES",
-					"it_IT" => "it_IT",
+					"it_IT" => "it_IT"
 				],
-				defaultValue: getModOption("retroLanguage", "en_US"),
-				defaultEnumKey: Std.string(getModOption("retroLanguage", "en_US"))
+				defaultValue: getOptionValue("language", "en_US"),
+				defaultEnumKey: Std.string(getOptionValue("language", "en_US"))
 			},
 			{
-				id: "retroModcharts",
-				type: OptionType.CHECKBOX,
+				id: "modcharts",
+				type: OptionItemType.CHECKBOX,
 				defaultValue: true,
-				name: RetroLanguage.t("options.modcharts"),
-				description: RetroLanguage.t("options.modcharts.desc"),
+				name: "Modcharts",
+				description: "Enable or disable camera and note modcharts"
 			},
 			{
-				id: "retroMechanics",
-				type: OptionType.CHECKBOX,
+				id: "mechanics",
+				type: OptionItemType.CHECKBOX,
 				defaultValue: true,
-				name: RetroLanguage.t("options.mechanics"),
-				description: RetroLanguage.t("options.mechanics.desc"),
+				name: "Mechanics",
+				description: "Enable or disable custom song mechanics"
 			},
 			{
-				id: "retroShaders",
-				type: OptionType.CHECKBOX,
+				id: "shaders",
+				type: OptionItemType.CHECKBOX,
 				defaultValue: true,
-				name: RetroLanguage.t("options.shaders"),
-				description: RetroLanguage.t("options.shaders.desc"),
+				name: "Shaders",
+				description: "Enable or disable screen shaders"
 			},
 			{
-				id: "retroShake",
-				type: OptionType.CHECKBOX,
+				id: "shake",
+				type: OptionItemType.CHECKBOX,
 				defaultValue: true,
-				name: RetroLanguage.t("options.shake"),
-				description: RetroLanguage.t("options.shake.desc"),
+				name: "Shake",
+				description: "Enable or disable menu and song shake effects"
 			},
 			{
-				id: "retroSongLength",
-				type: OptionType.CHECKBOX,
+				id: "songLength",
+				type: OptionItemType.CHECKBOX,
 				defaultValue: true,
-				name: RetroLanguage.t("options.song_timer"),
-				description: RetroLanguage.t("options.song_timer.desc"),
+				name: "Song Timer",
+				description: "Show or hide song progress timer"
 			},
 			{
-				id: "retroSuggestive",
-				type: OptionType.CHECKBOX,
+				id: "suggestive",
+				type: OptionItemType.CHECKBOX,
 				defaultValue: true,
-				name: RetroLanguage.t("options.suggestive"),
-				description: RetroLanguage.t("options.suggestive.desc"),
+				name: "Suggestive Content",
+				description: "Toggle suggestive visuals in menus"
 			},
 			{
-				id: "retroComboOffY",
-				type: OptionType.NUMBER,
+				id: "comboOffY",
+				type: OptionItemType.NUMBER,
 				defaultValue: 0,
 				min: -50,
 				max: 600,
 				step: 5,
 				precision: 2,
-				name: RetroLanguage.t("options.combooffsety"),
-				description: RetroLanguage.t("options.combooffsety.desc"),
+				name: "Combo Offset Y",
+				description: "Vertical offset for combo popups"
 			},
 			{
-				id: "retroComboOffX",
-				type: OptionType.NUMBER,
+				id: "comboOffX",
+				type: OptionItemType.NUMBER,
 				defaultValue: 0,
 				min: -700,
 				max: 700,
 				step: 5,
 				precision: 2,
-				name: RetroLanguage.t("options.combooffsetx"),
-				description: RetroLanguage.t("options.combooffsetx.desc"),
+				name: "Combo Offset X",
+				description: "Horizontal offset for combo popups"
 			},
 			{
-				id: "retroCustomMenus",
-				type: OptionType.CHECKBOX,
+				id: "customMenus",
+				type: OptionItemType.CHECKBOX,
 				defaultValue: true,
-				name: RetroLanguage.t("options.custom_menus"),
-				description: RetroLanguage.t("options.custom_menus.desc"),
+				name: "Custom Menus",
+				description: "Use custom WinDOZ options interface"
 			}
 		];
 	}
 
-	function ensureModOptionsMap():Map<String, Dynamic>
+	function ensureOptionsMap():Map<String, Dynamic>
 	{
-		if (FlxG.save.data.retroModOptions == null)
+		if (FlxG.save.data.customOptions == null)
 		{
-			FlxG.save.data.retroModOptions = new Map<String, Dynamic>();
+			FlxG.save.data.customOptions = new Map<String, Dynamic>();
 		}
-		return cast FlxG.save.data.retroModOptions;
+		return cast FlxG.save.data.customOptions;
 	}
 
-	function getModOption(key:String, defaultValue:Dynamic):Dynamic
+	function getOptionValue(key:String, defaultValue:Dynamic):Dynamic
 	{
-		var map = ensureModOptionsMap();
+		var map = ensureOptionsMap();
 		return map.exists(key) ? map.get(key) : defaultValue;
 	}
 
-	function setModOption(key:String, value:Dynamic):Void
+	function setOptionValue(key:String, value:Dynamic):Void
 	{
-		var map = ensureModOptionsMap();
+		var map = ensureOptionsMap();
 		map.set(key, value);
 		FlxG.save.flush();
 	}
