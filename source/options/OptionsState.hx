@@ -657,8 +657,11 @@ class RetroOptionsState extends MusicBeatState
 
 		if (introBg != null && !introBg.alive) introBg.revive();
 		if (introWindozBg != null && !introWindozBg.alive) introWindozBg.revive();
-		if (windozIntroText != null && !windozIntroText.alive) windozIntroText.revive()	function handleOffsetsPage():Void
-	{
+				if (windozIntroText != null && !windozIntroText.alive) windozIntroText.revive();
+	}
+
+	function handleOffsetsPage():Void
+	
 		closeBrowser();
 		if (controls.BACK)
 		{
