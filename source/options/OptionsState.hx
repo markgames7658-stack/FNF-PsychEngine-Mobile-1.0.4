@@ -383,11 +383,4 @@ dozirc.anim.play('anims/sleepy', true);
 idleTimer.start(3, function(_:FlxTimer) { dozircSleep(); });
 }
 }
-override function destroy()
-{
-cancelTweens();
-if (idleTimer != null) idleTimer.cancel();
-ClientPrefs.loadPrefs();
-super.destroy();
-}
 }
