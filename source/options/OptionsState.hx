@@ -87,9 +87,14 @@ class OptionsState extends MusicBeatState
 		bg.screenCenter();
 		add(bg);
 
-		windozBg = new FlxSprite(0, 0).loadGraphic(Paths.image(bgPath));
-		windozBg.setGraphicSize(1216);
-		windozBg.updateHitbox();
+		windozBg = new FlxSprite(0, 0);
+		var bgGraphic = Paths.image(bgPath);
+		if (bgGraphic != null)
+		{
+			windozBg.loadGraphic(bgGraphic);
+			windozBg.setGraphicSize(1216);
+			windozBg.updateHitbox();
+		}
 		windozBg.scrollFactor.set(0, 0);
 		windozBg.screenCenter(X);
 		add(windozBg);
@@ -171,12 +176,16 @@ class OptionsState extends MusicBeatState
 		add(selectorRight);
 
 		browser = new FlxSprite(0, 0);
-		browser.frames = Paths.getSparrowAtlas(imagePath + "browser");
-		browser.setGraphicSize(896);
-		browser.updateHitbox();
-		browser.animation.addByPrefix('normal', '1', 1, true);
-		browser.animation.addByPrefix('incognito', '2', 1, true);
-		browser.animation.play('normal');
+		var browserAtlas = Paths.getSparrowAtlas(imagePath + "browser");
+		if (browserAtlas != null)
+		{
+			browser.frames = browserAtlas;
+			browser.setGraphicSize(896);
+			browser.updateHitbox();
+			browser.animation.addByPrefix('normal', '1', 1, true);
+			browser.animation.addByPrefix('incognito', '2', 1, true);
+			browser.animation.play('normal');
+		}
 		browser.scrollFactor.set(0, 0);
 		browser.screenCenter();
 		browser.y -= 20;
@@ -192,11 +201,15 @@ class OptionsState extends MusicBeatState
 		add(browserText);
 
 		browserIcon = new FlxSprite(0, 0);
-		browserIcon.frames = Paths.getSparrowAtlas(imagePath + "browserIcon");
-		browserIcon.animation.addByPrefix('idle', 'idle0', 3, true);
-		browserIcon.animation.addByPrefix('hover', 'mouse0', 3, false);
-		browserIcon.animation.play('idle');
-		browserIcon.updateHitbox();
+		var iconAtlas = Paths.getSparrowAtlas(imagePath + "browserIcon");
+		if (iconAtlas != null)
+		{
+			browserIcon.frames = iconAtlas;
+			browserIcon.animation.addByPrefix('idle', 'idle0', 3, true);
+			browserIcon.animation.addByPrefix('hover', 'mouse0', 3, false);
+			browserIcon.animation.play('idle');
+			browserIcon.updateHitbox();
+		}
 		browserIcon.x = browser.x + browser.width - (browserIcon.width * 0.65);
 		browserIcon.y = browser.y - 13;
 		browserIcon.scrollFactor.set(0, 0);
@@ -204,9 +217,18 @@ class OptionsState extends MusicBeatState
 		browserIconY = browserIcon.y;
 		add(browserIcon);
 
-		overlay = new FlxSprite(0, 0).loadGraphic(Paths.image(imagePath + "overlay"));
-		overlay.setGraphicSize(Std.int(FlxG.width * 1.1), Std.int(FlxG.height * 1.09));
-		overlay.updateHitbox();
+		overlay = new FlxSprite(0, 0);
+		var overlayGraphic = Paths.image(imagePath + "overlay");
+		if (overlayGraphic != null)
+		{
+			overlay.loadGraphic(overlayGraphic);
+			overlay.setGraphicSize(Std.int(FlxG.width * 1.1), Std.int(FlxG.height * 1.09));
+			overlay.updateHitbox();
+		}
+		else
+		{
+			overlay.visible = false;
+		}
 		overlay.scrollFactor.set(0, 0);
 		overlay.screenCenter();
 		add(overlay);
@@ -228,6 +250,9 @@ class OptionsState extends MusicBeatState
 	function buildApps():Void
 	{
 		var path:String = imagePath + "apps";
+		var appsAtlas = Paths.getSparrowAtlas(path);
+		if (appsAtlas == null) return;
+
 		var size:Int = 60;
 		var gap:Float = 0;
 		var yPos:Float = taskbar.y + 2;
@@ -237,7 +262,7 @@ class OptionsState extends MusicBeatState
 		{
 			var appAnim:String = appAnims.slice(i, i + 1).shift();
 			var app:FlxSprite = new FlxSprite(0, 0);
-			app.frames = Paths.getSparrowAtlas(path);
+			app.frames = appsAtlas;
 			app.animation.addByPrefix('idle', appAnim + '0', 3, true);
 			app.animation.addByPrefix('press', "mouse" + appAnim + '0', 3, true);
 			app.animation.addByPrefix('hover', "press" + appAnim + '0', 3, true);
@@ -255,7 +280,7 @@ class OptionsState extends MusicBeatState
 
 	function openBrowser(appIndex:Int):Void
 	{
-		if (browser == null || browserText == null) return;
+		if (browser == null || browserText == null || browser.frames == null) return;
 		if (appIndex == 0 || appIndex == 7) return;
 
 		browserOpenForApp = appIndex;
@@ -310,19 +335,44 @@ class OptionsState extends MusicBeatState
 		closeBrowser();
 		canSleep = false;
 		if (backBg != null) backBg.visible = true;
-		var settingsApp = taskBarApps.slice(7, 8).shift();
-		if (settingsApp != null && settingsApp.animation != null)
-			settingsApp.animation.play('press', false);
-
-		switch(label)
-		{
-			case 'Note Colors':
-				openSubState(new options.NotesColorSubState());
-			case 'Controls':
-				playAnimIfDifferent('anims/controls', false);
-				openSubState(new options.ControlsSubState());
-			case 'Graphics':
-				playAnimIfDifferent('anims/cpu', false);
+browserTweens.push(FlxTween.tween(obj, {y: origY + 3}, 0.03, {
+ease: FlxEase.quartOut,
+onComplete: function(_:FlxTween)
+{
+browserTweens.push(FlxTween.tween(obj, {y: origY}, 0.03, {ease: FlxEase.quadOut}));
+}
+}));
+}
+}
+function cancelTweens():Void
+{
+for (t in dozircTweens) if (t != null) t.cancel();
+dozircTweens = new Array();
+for (t in browserTweens) if (t != null) t.cancel();
+browserTweens = new Array();
+}
+function resetIdleTimer():Void
+{
+if (idleTimer == null) return;
+idleTimer.cancel();
+if (curAnim == 'anims/sleepy' || curAnim == 'anims/sleeping')
+{
+curAnim = 'anims/default';
+if (dozirc != null) dozirc.anim.play('anims/default', true);
+}
+idleTimer.start(5, function(_:FlxTimer) { dozircSleep(); });
+}
+function dozircSleep():Void
+{
+if (curAnim != 'anims/default' || !canSleep || browserOpenForApp == 6 || subState != null)
+{
+resetIdleTimer();
+return;
+}
+if (dozirc != null)
+{
+if (curAnim == 'anims/sleepy')
+{
 curAnim = 'anims/sleeping';
 dozirc.anim.play('anims/sleeping', true);
 }
@@ -332,376 +382,7 @@ curAnim = 'anims/sleepy';
 dozirc.anim.play('anims/sleepy', true);
 idleTimer.start(3, function(_:FlxTimer) { dozircSleep(); });
 }
-}				openSubState(new options.GraphicsSettingsSubState());
-			case 'Visuals':
-				playAnimIfDifferent('anims/glow', false);
-				openSubState(new options.VisualsSettingsSubState());
-			case 'Gameplay':
-				playAnimIfDifferent('anims/online', false);
-				openSubState(new options.GameplaySettingsSubState());
-			case 'Adjust Delay and Combo':
-				playAnimIfDifferent('anims/confused', false);
-				MusicBeatState.switchState(new options.NoteOffsetState());
-			case 'Language':
-				openSubState(new options.LanguageSubState());
-		}
-	}
-
-	override function closeSubState()
-	{
-		super.closeSubState();
-		ClientPrefs.saveSettings();
-		canSleep = true;
-		if (backBg != null) backBg.visible = false;
-		var settingsApp = taskBarApps.slice(7, 8).shift();
-		if (settingsApp != null && settingsApp.animation != null)
-			settingsApp.animation.play('hover', false);
-		updateDozircForOption(options.slice(curSelected, curSelected + 1).shift());
-		resetIdleTimer();
-		#if DISCORD_ALLOWED
-		DiscordClient.changePresence("Options Menu", null);
-		#end
-	}
-
-	function exitOptionsMenu():Void
-	{
-		if (isShuttingDown) return;
-		isShuttingDown = true;
-		canSleep = false;
-		closeBrowser();
-		playAnimIfDifferent('anims/signAlone', true);
-		if (signText != null)
-		{
-			signText.visible = true;
-			signText.text = "BYE";
-		}
-		FlxG.sound.play(Paths.sound('cancelMenu'));
-		if (FlxG.sound.music != null && !onPlayState)
-			FlxG.sound.music.fadeOut(0.8);
-
-		FlxTween.tween(fade, {alpha: 1}, 0.25, {
-			startDelay: 0.55,
-			ease: FlxEase.quadInOut,
-			onComplete: function(_:FlxTween)
-			{
-				cancelTweens();
-				if (onPlayState)
-				{
-					StageData.loadDirectory(PlayState.SONG);
-					LoadingState.loadAndSwitchState(new PlayState());
-					if (FlxG.sound.music != null) FlxG.sound.music.volume = 0;
-				}
-				else
-				{
-					MusicBeatState.switchState(new MainMenuState());
-				}
-			}
-		});
-	}
-
-	override function update(elapsed:Float)
-	{
-		super.update(elapsed);
-
-		if (isShuttingDown || subState != null) return;
-
-		if (controls.UI_UP_P)
-			changeSelection(-1);
-		if (controls.UI_DOWN_P)
-			changeSelection(1);
-
-		var backPressed:Bool = controls.BACK;
-		#if android
-		if (FlxG.android.justReleased.BACK)
-			backPressed = true;
-		#end
-
-		if (backPressed)
-		{
-			if (browserOpenForApp != -1)
-				closeBrowser();
-			else
-				exitOptionsMenu();
-			return;
-		}
-		else if (controls.ACCEPT)
-		{
-			openSelectedSubstate(options.slice(curSelected, curSelected + 1).shift());
-			return;
-		}
-
-		#if mobile
-		for (touch in FlxG.touches.justStarted())
-		{
-			resetIdleTimer();
-			if (browser != null && browser.visible && browserIcon != null && touch.overlaps(browserIcon))
-			{
-				closeBrowser();
-				return;
-			}
-
-			for (i in 0...taskBarApps.length)
-			{
-				var app = taskBarApps.slice(i, i + 1).shift();
-				if (app != null && touch.overlaps(app))
-				{
-					if (i == 0)
-					{
-						app.animation.play('press', false);
-						app.color = 0xFF266ca2;
-						exitOptionsMenu();
-					}
-					else if (browserOpenForApp == i)
-					{
-						closeBrowser();
-					}
-					else
-					{
-						closeBrowser();
-						app.animation.play('press', false);
-						openBrowser(i);
-					}
-					return;
-				}
-			}
-
-			if (browser == null || !browser.visible)
-			{
-				for (num in 0...grpOptions.members.length)
-				{
-					var item = grpOptions.members.slice(num, num + 1).shift();
-					if (item != null && touch.overlaps(item))
-					{
-						if (curSelected != num)
-						{
-							curSelected = num;
-							changeSelection();
-						}
-						else
-						{
-							openSelectedSubstate(options.slice(curSelected, curSelected + 1).shift());
-						}
-						return;
-					}
-				}
-			}
-		}
-		#else
-		if (FlxG.mouse.justPressed)
-		{
-			resetIdleTimer();
-			if (browser != null && browser.visible && browserIcon != null && FlxG.mouse.overlaps(browserIcon))
-			{
-				closeBrowser();
-				return;
-			}
-
-			for (i in 0...taskBarApps.length)
-			{
-				var app = taskBarApps.slice(i, i + 1).shift();
-				if (app != null && FlxG.mouse.overlaps(app))
-				{
-					if (i == 0)
-					{
-						app.animation.play('press', false);
-						app.color = 0xFF266ca2;
-						exitOptionsMenu();
-					}
-					else if (browserOpenForApp == i)
-					{
-						closeBrowser();
-					}
-					else
-					{
-						closeBrowser();
-						app.animation.play('press', false);
-						openBrowser(i);
-					}
-					return;
-				}
-			}
-
-			if (browser == null || !browser.visible)
-			{
-				for (num in 0...grpOptions.members.length)
-				{
-					var item = grpOptions.members.slice(num, num + 1).shift();
-					if (item != null && FlxG.mouse.overlaps(item))
-					{
-						if (curSelected != num)
-						{
-							curSelected = num;
-							changeSelection();
-						}
-						else
-						{
-							openSelectedSubstate(options.slice(curSelected, curSelected + 1).shift());
-						}
-						return;
-					}
-				}
-			}
-		}
-		#end
-	}
-
-	function updateDozircForOption(label:String):Void
-	{
-		if (label == null) return;
-		switch (label.toUpperCase())
-		{
-			case 'CONTROLS':
-				playAnimIfDifferent('anims/controls', true);
-			case 'ADJUST DELAY AND COMBO':
-				playAnimIfDifferent('anims/confused', true);
-			case 'GRAPHICS':
-				playAnimIfDifferent('anims/cpu', true);
-			case 'VISUALS':
-				playAnimIfDifferent('anims/glow', true);
-			case 'GAMEPLAY':
-				playAnimIfDifferent('anims/online', true);
-			default:
-				playAnimIfDifferent('anims/default', true);
-		}
-	}
-
-	function changeSelection(change:Int = 0)
-	{
-		curSelected = FlxMath.wrap(curSelected + change, 0, options.length - 1);
-
-		for (num in 0...grpOptions.members.length)
-		{
-			var item = grpOptions.members.slice(num, num + 1).shift();
-			if (item != null)
-			{
-				item.targetY = num - curSelected;
-				item.alpha = 0.6;
-				if (item.targetY == 0)
-				{
-					item.alpha = 1;
-					selectorLeft.x = item.x - 50;
-					selectorLeft.y = item.y;
-					selectorRight.x = item.x + item.width + 15;
-					selectorRight.y = item.y;
-				}
-			}
-		}
-		FlxG.sound.play(Paths.sound('scrollMenu'));
-		updateDozircForOption(options.slice(curSelected, curSelected + 1).shift());
-	}
-
-	function playAnimIfDifferent(animName:String, doesTextChangeBop:Bool = true):Void
-	{
-		if (dozirc == null || signText == null) return;
-
-		if (animName != curAnim || signText.text != curText)
-		{
-			resetIdleTimer();
-			dozirc.x = dozircX;
-			if (signText != null) signText.visible = false;
-			if (doesTextChangeBop) tweenDozirc();
-			curAnim = animName;
-			curText = signText.text;
-			dozirc.anim.play(animName, true);
-
-			var defaultOffsetX:Float = 83;
-			switch (animName)
-			{
-				case 'anims/pause': dozirc.x = dozircX + defaultOffsetX + 9;
-				case 'anims/cpu': dozirc.x = dozircX + defaultOffsetX + 50;
-				case 'anims/gpu': dozirc.x = dozircX + defaultOffsetX + 74;
-				case 'anims/glow': dozirc.x = dozircX + defaultOffsetX + 207;
-			}
-		}
-	}
-
-	function tweenDozirc():Void
-	{
-		if (dozirc == null) return;
-		cancelTweens();
-		dozirc.y = dozircY;
-		signText.y = signTextY;
-
-		dozircTweens.push(FlxTween.tween(dozirc, {y: dozircY + 10}, 0.05, {
-			ease: FlxEase.quartOut,
-			onComplete: function(_:FlxTween)
-			{
-				dozircTweens.push(FlxTween.tween(dozirc, {y: dozircY}, 0.05, {ease: FlxEase.quadOut}));
-			}
-		}));
-		dozircTweens.push(FlxTween.tween(signText, {y: signTextY + 10}, 0.05, {
-			ease: FlxEase.quartOut,
-			onComplete: function(_:FlxTween)
-			{
-				dozircTweens.push(FlxTween.tween(signText, {y: signTextY}, 0.05, {ease: FlxEase.quadOut}));
-			}
-		}));
-	}
-
-	function tweenBrowser():Void
-	{
-		if (browser == null) return;
-		cancelTweens();
-		browser.y = browserY - 3;
-
-		var targets:Array<FlxSprite> = [browser, browserIcon, browserText];
-		var baseYs:Array<Float> = [browserY, browserIconY, browserTextY];
-		for (idx in 0...targets.length)
-		{
-			var obj = targets.slice(idx, idx + 1).shift();
-			var origY = baseYs.slice(idx, idx + 1).shift();
-			browserTweens.push(FlxTween.tween(obj, {y: origY + 3}, 0.03, {
-				ease: FlxEase.quartOut,
-				onComplete: function(_:FlxTween)
-				{
-					browserTweens.push(FlxTween.tween(obj, {y: origY}, 0.03, {ease: FlxEase.quadOut}));
-				}
-			}));
-		}
-	}
-
-	function cancelTweens():Void
-	{
-		for (t in dozircTweens) if (t != null) t.cancel();
-		dozircTweens = new Array<FlxTween>();
-		for (t in browserTweens) if (t != null) t.cancel();
-		browserTweens = new Array<FlxTween>();
-	}
-
-	function resetIdleTimer():Void
-	{
-		if (idleTimer == null) return;
-		idleTimer.cancel();
-		if (curAnim == 'anims/sleepy' || curAnim == 'anims/sleeping')
-		{
-			curAnim = 'anims/default';
-			if (dozirc != null) dozirc.anim.play('anims/default', true);
-		}
-		idleTimer.start(5, function(_:FlxTimer) { dozircSleep(); });
-	}
-
-	function dozircSleep():Void
-	{
-		if (curAnim != 'anims/default' || !canSleep || browserOpenForApp == 6 || subState != null)
-		{
-			resetIdleTimer();
-			return;
-		}
-		if (dozirc != null)
-		{
-			if (curAnim == 'anims/sleepy')
-			{
-				curAnim = 'anims/sleeping';
-				dozirc.anim.play('anims/sleeping', true);
-			}
-			else
-			{
-				curAnim = 'anims/sleepy';
-				dozirc.anim.play('anims/sleepy', true);
-				idleTimer.start(3, function(_:FlxTimer) { dozircSleep(); });
-			}
-		}
-		
+}
 }
 override function destroy()
 {
