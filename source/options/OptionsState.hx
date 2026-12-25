@@ -661,7 +661,7 @@ class RetroOptionsState extends MusicBeatState
 	}
 
 	function handleOffsetsPage():Void
-	
+	{
 		closeBrowser();
 		if (controls.BACK)
 		{
