@@ -6,7 +6,6 @@ import flixel.FlxSprite;
 import flixel.math.FlxMath;
 import flixel.math.FlxPoint;
 import flixel.text.FlxText;
-import flixel.text.FlxTextBorderStyle;
 import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
@@ -236,6 +235,19 @@ class OptionsState extends MusicBeatState
 		isShuttingDown = false;
 	}
 
+	function loadAtlasSafe(target:FlxAnimate, path:String):Bool
+	{
+		try
+		{
+			Paths.loadAnimateAtlas(target, path);
+			return target != null && target.anim != null;
+		}
+		catch (_:Dynamic)
+		{
+			return false;
+		}
+	}
+
 	public function buildSprites():Void
 	{
 		windozBg = new BGSprite(bgPath, 0, 0, 0, 0);
@@ -277,7 +289,7 @@ class OptionsState extends MusicBeatState
 		introWindozBg.cameras = [camMenu];
 
 		dozirc = new FlxAnimate(0, 0);
-		if (Paths.loadAnimateAtlas(dozirc, 'ui/menu/options/dozirc') != null)
+		if (loadAtlasSafe(dozirc, 'ui/menu/options/dozirc'))
 		{
 			dozirc.setGraphicSize(Std.int(dozirc.width * 1));
 			dozirc.anim.addBySymbol('anims/default', 'anims/default', 24);
@@ -304,7 +316,7 @@ class OptionsState extends MusicBeatState
 			dozirc.anim.addBySymbol('anims/clock', 'anims/clock', 24);
 			dozirc.anim.addBySymbol('anims/booba', 'anims/clock', 24);
 			dozirc.anim.addBySymbol('anims/shake', 'anims/shake', 24);
-			dozirc.anim.play('anims/default', false, false, true);
+			dozirc.anim.play('anims/default', false, false);
 			dozircCurAnimName = 'anims/default';
 		}
 		else
@@ -322,11 +334,11 @@ class OptionsState extends MusicBeatState
 		playMenuAnim('default');
 
 		dozircShadow = new FlxAnimate(0, 0);
-		if (Paths.loadAnimateAtlas(dozircShadow, 'ui/menu/options/dozirc') != null)
+		if (loadAtlasSafe(dozircShadow, 'ui/menu/options/dozirc'))
 		{
 			dozircShadow.setGraphicSize(Std.int(dozircShadow.width * 1));
 			dozircShadow.anim.addBySymbol('anims/black', 'anims/black', 24);
-			dozircShadow.anim.play('anims/black', false, false, true);
+			dozircShadow.anim.play('anims/black', false, false);
 		}
 		else
 		{
@@ -466,189 +478,7 @@ class OptionsState extends MusicBeatState
 		lastMousePos = FlxPoint.get(FlxG.mouse.screenX, FlxG.mouse.screenY);
 	}
 
-	function buildApps():Void
-	{
-		var path = imagePath + "apps";
-		var size = 60;
-		var gap = 0;
-		var y = taskbar.y + 2;
-		var appAnims = ["dozirc", "retro", "hivemine", "insatian", "atrocean", "izzy", "saku", "config"];
-		var atlas = Paths.getSparrowAtlas(path);
-
-		for (appAnim in appAnims)
-		{
-			var app:FlxSprite = new FlxSprite(0, 0);
-			if (atlas != null)
-			{
-				app.frames = atlas;
-				app.animation.addByPrefix('idle', appAnim + '0', 3, true);
-				app.animation.addByPrefix('press', "mouse" + appAnim + '0', 3, true);
-				app.animation.addByPrefix('hover', "press" + appAnim + '0', 3, true);
-				app.animation.play('idle');
-				app.setGraphicSize(size);
-			}
-			else
-			{
-				app.makeGraphic(size, size, 0xFF555555);
-			}
-			app.scrollFactor.set(0, 0);
-			app.x = 90 + gap + (appAnim == "config" ? 5 : 0);
-			app.y = y;
-			app.updateHitbox();
-			app.cameras = [camMenu];
-			taskBarApps.push(app);
-			gap += size + 20;
-		}
-	}
-
-	function buildPageUI():Void
-	{
-		optionLabels = new Array<FlxText>();
-		for (i in 0...optionNames.length)
-		{
-			var label:FlxText = new FlxText(buttonPosX, 160 + i * 72 + buttonOffsetY, 420, optionNames[i], 36);
-			label.setFormat(Paths.font('AtariST8x16SystemFont.ttf'), 36, 0xFFFFFFFF, LEFT, FlxTextBorderStyle.OUTLINE, 0xFF000000);
-			label.borderSize = 2;
-			label.scrollFactor.set(0, 0);
-			label.cameras = [camMenu];
-			add(label);
-			optionLabels.push(label);
-		}
-
-		prefDescText = new FlxText(buttonPosX, FlxG.height - 170, 560, '', 22);
-		prefDescText.setFormat(Paths.font('AtariST8x16SystemFont.ttf'), 22, 0xFFFFFFFF, LEFT, FlxTextBorderStyle.OUTLINE, 0xFF000000);
-		prefDescText.borderSize = 2;
-		prefDescText.scrollFactor.set(0, 0);
-		prefDescText.visible = false;
-		prefDescText.cameras = [camMenu];
-		add(prefDescText);
-
-		controlsText = new FlxText(buttonPosX, 140, 620,
-			"CONTROLS\n\nUI Left/Right/Up/Down: Navigate\nAccept: Confirm / Toggle\nBack: Return to WinDOZ\n\nAndroid: Tap items or press Back", 26);
-		controlsText.setFormat(Paths.font('AtariST8x16SystemFont.ttf'), 26, 0xFFFFFFFF, LEFT, FlxTextBorderStyle.OUTLINE, 0xFF000000);
-		controlsText.borderSize = 2;
-		controlsText.scrollFactor.set(0, 0);
-		controlsText.visible = false;
-		controlsText.cameras = [camMenu];
-		add(controlsText);
-
-		offsetsText = new FlxText(buttonPosX, 140, 620,
-			"LAG ADJUSTMENT\n\nNote Offset: " + Std.string(ClientPrefs.data.noteOffset) + " ms\nRating Offset: " + Std.string(ClientPrefs.data.ratingOffset) + " ms\n\nTap or press Back to return", 26);
-		offsetsText.setFormat(Paths.font('AtariST8x16SystemFont.ttf'), 26, 0xFFFFFFFF, LEFT, FlxTextBorderStyle.OUTLINE, 0xFF000000);
-		offsetsText.borderSize = 2;
-		offsetsText.scrollFactor.set(0, 0);
-		offsetsText.visible = false;
-		offsetsText.cameras = [camMenu];
-		add(offsetsText);
-	}
-
-	function setPage(page:String):Void
-	{
-		curPage = page;
-		curAnim = '';
-		prefScrollY = 0;
-		prefSelected = 0;
-
-		var isOptions = (page == 'options');
-		var isPrefs = (page == 'preferences');
-		var isControls = (page == 'controls');
-		var isOffsets = (page == 'offsets');
-
-		for (i in 0...optionLabels.length)
-		{
-			if (optionLabels[i] != null)
-			{
-				optionLabels[i].visible = isOptions && optionNames[i] != "EXIT";
-			}
-		}
-
-		for (item in prefItems)
-		{
-			if (item != null) item.visible = isPrefs;
-		}
-		if (prefDescText != null) prefDescText.visible = isPrefs;
-		if (controlsText != null) controlsText.visible = isControls;
-		if (offsetsText != null) offsetsText.visible = isOffsets;
-
-		if (!isOptions) closeBrowser();
-	}
-
-	function openBrowser(appIndex:Int):Void
-	{
-		if (browser == null || browserText == null) return;
-		if (appIndex == 0 || appIndex == 7)
-		{
-			playSoundSafe('chartingSounds/keyboard' + FlxG.random.int(1, 3));
-			return;
-		}
-
-		browserOpenForApp = appIndex;
-		browser.visible = true;
-		if (browser.animation.getByName(appIndex == 6 ? 'incognito' : 'normal') != null)
-			browser.animation.play(appIndex == 6 ? 'incognito' : 'normal');
-		if (browserIcon != null) browserIcon.visible = browser.visible;
-		browserText.visible = browser.visible;
-		browserText.color = appIndex == 6 ? 0xFFFFFFFF : 0xFF3c4f7f;
-		playSoundSafe('chartingSounds/openWindow');
-
-		tweenBrowser();
-
-		if (appIndex == 6)
-		{
-			playDozircAnim('anims/oops', false, false, true);
-		}
-		else if (appIndex != 6 && dozircCurAnimName == 'anims/oops')
-		{
-			playDozircAnim('anims/default', false, false, true);
-		}
-
-		if (appURLs.exists(appIndex))
-		{
-			browserText.text = appURLs.get(appIndex);
-		}
-		else
-		{
-			browserText.text = "youtube.com/@super_eric";
-		}
-
-		resetIdleTimer();
-	}
-
-	function closeBrowser():Void
-	{
-		if (browserOpenForApp == -1) return;
-
-		if (browserOpenForApp == 6)
-		{
-			if (incognitoCloseTimer != null) incognitoCloseTimer.cancel();
-			incognitoCloseTimer = new FlxTimer().start(0.3, function(tmr:FlxTimer) {
-				if (dozirc == null) return;
-				if (dozircCurAnimName != 'anims/oops') return;
-				if (browser != null && browser.visible) return;
-				playDozircAnim('anims/default', false, false, true);
-			});
-		}
-
-		if (browserOpenForApp >= 0 && browserOpenForApp < taskBarApps.length)
-		{
-			var app = taskBarApps[browserOpenForApp];
-			if (app != null && app.animation.getByName('idle') != null)
-				app.animation.play('idle', false);
-		}
-
-		browserOpenForApp = -1;
-		playSoundSafe('chartingSounds/exitWindow');
-		if (browser != null)
-		{
-			browser.visible = false;
-			if (browserIcon != null) browserIcon.visible = browser.visible;
-			if (browserText != null) browserText.visible = browser.visible;
-		}
-
-		resetIdleTimer();
-	}
-
-	function doIntro():Void
+		function doIntro():Void
 	{
 		var delay:Float = 1.5;
 		var easeType = FlxEase.quadInOut;
@@ -659,11 +489,593 @@ class OptionsState extends MusicBeatState
 
 		FlxG.mouse.visible = false;
 		setOptionValue('optionsIntroPlayed', true);
-				if (FlxG.sound.music != null) FlxG.sound.music.stop();
+		if (FlxG.sound.music != null) FlxG.sound.music.stop();
+		playSoundSafe('menus/boot', 1);
+
+		if (introWindozBg != null)
+		{
+			FlxTween.tween(introWindozBg, {alpha: 0}, 1, {
+				startDelay: delay,
+				ease: easeType,
+				onComplete: function(_:FlxTween) {
+					playMenuMusic();
+					FlxG.mouse.visible = true;
+					introWindozBg.kill();
+				}
+			});
+		}
+		if (introBg != null)
+		{
+			FlxTween.tween(introBg, {alpha: 0}, 1, {
+				startDelay: delay,
+				ease: easeType,
+				onComplete: function(_:FlxTween) {
+					introBg.kill();
+				}
+			});
+		}
+		if (windozIntroText != null)
+		{
+			FlxTween.tween(windozIntroText, {alpha: 0}, 1, {
+				startDelay: delay,
+				ease: easeType,
+				onComplete: function(_:FlxTween) {
+					windozIntroText.kill();
+				}
+			});
+		}
+	}
+
+	function createPreferences():Void
+	{
+		if (hasAddedOptions) return;
+		hasAddedOptions = true;
+
+		for (item in prefItems)
+		{
+			if (item != null)
+			{
+				remove(item);
+				item.destroy();
+			}
+		}
+		prefItems = new Array<FlxText>();
+
+		for (i in 0...optionConfigs.length)
+		{
+			var option = optionConfigs[i];
+			var txt:FlxText = new FlxText(buttonPosX, 110 + i * 44, 560, formatOptionText(option), 24);
+			txt.setFormat(Paths.font('AtariST8x16SystemFont.ttf'), 24, 0xFFFFFFFF, LEFT, OUTLINE, 0xFF000000);
+			txt.borderSize = 2;
+			txt.scrollFactor.set(0, 0);
+			txt.visible = false;
+			txt.cameras = [camMenu];
+			add(txt);
+			prefItems.push(txt);
+		}
+	}
+
+	function formatOptionText(option:OptionItemConfig):String
+	{
+		if (option.id == "prefsTitle") return "=== " + option.name + " ===";
+		var val:Dynamic = getOptionValue(option.id, option.defaultValue);
+		switch (option.type)
+		{
+			case CHECKBOX:
+				return option.name + ": " + ((val == true) ? "[ON]" : "[OFF]");
+			case NUMBER:
+				return option.name + ": " + Std.string(val);
+			case PERCENTAGE:
+				return option.name + ": " + Std.string(val) + "%";
+			case ENUM:
+				return option.name + ": < " + Std.string(val != null ? val : option.defaultEnumKey) + " >";
+		}
+	}
+
+	function toggleOrCycleOption(index:Int):Void
+	{
+		if (index < 0 || index >= optionConfigs.length) return;
+		var option = optionConfigs[index];
+		if (option.id == "prefsTitle") return;
+
+		var curVal:Dynamic = getOptionValue(option.id, option.defaultValue);
+		switch (option.type)
+		{
+			case CHECKBOX:
+				var nextBool:Bool = !(curVal == true);
+				setOptionValue(option.id, nextBool);
+				if (option.id == "customMenus" && !nextBool) FlxG.mouse.visible = false;
+			case NUMBER:
+				var step:Float = option.step != null ? option.step : 5;
+				var minV:Float = option.min != null ? option.min : -700;
+				var maxV:Float = option.max != null ? option.max : 700;
+				var nextNum:Float = (curVal != null ? Std.parseFloat(Std.string(curVal)) : 0) + step;
+				if (nextNum > maxV) nextNum = minV;
+				setOptionValue(option.id, nextNum);
+			case PERCENTAGE:
+				var stepP:Int = 10;
+				var maxP:Int = option.max != null ? Std.int(option.max) : 100;
+				var nextPct:Int = (curVal != null ? Std.int(curVal) : 0) + stepP;
+				if (nextPct > maxP) nextPct = 0;
+				setOptionValue(option.id, nextPct);
+			case ENUM:
+				if (option.enumValues != null)
+				{
+					var keys:Array<String> = new Array<String>();
+					for (k in option.enumValues.keys()) keys.push(k);
+					if (keys.length > 0)
+					{
+						var curKey:String = Std.string(curVal != null ? curVal : option.defaultEnumKey);
+						var idx:Int = keys.indexOf(curKey);
+						var nextKey:String = keys[(idx + 1) % keys.length];
+						var nextVal:Dynamic = option.enumValues.get(nextKey);
+						setOptionValue(option.id, nextVal);
+					}
+				}
+		}
+
+		if (index < prefItems.length && prefItems[index] != null)
+		{
+			prefItems[index].text = formatOptionText(option);
+		}
+		playSoundSafe('menus/click');
+	}
+
+	function playMenuMusic():Void
+	{
+		var shouldFadeIn:Bool = (FlxG.sound.music == null);
+		FlxG.sound.playMusic(Paths.music('optionsMenu'), 0.0, false);
+		if (FlxG.sound.music != null && shouldFadeIn) FlxG.sound.music.fadeIn(4.0, 0.0, 1.0);
+		canSleep = true;
+		resetIdleTimer();
+	}
+
+	override public function update(elapsed:Float):Void
+	{
+		super.update(elapsed);
+
+		if (!hasBuilt || !canUpdate) return;
+
+		#if android
+		if (FlxG.android.justReleased.BACK && !isShuttingDown)
+		{
+			if (curPage != 'options')
+			{
+				setPage('options');
+				playSoundSafe('chartingSounds/exitWindow');
+				return;
+			}
+			else if (browserOpenForApp != -1)
+			{
+				closeBrowser();
+				return;
+			}
+			else
+			{
+				triggerShutdown();
+				return;
+			}
+		}
+		#end
+
+		var touchJustStarted:Bool = false;
+		#if mobile
+		for (touch in FlxG.touches.justStarted())
+		{
+			touchJustStarted = true;
+			resetIdleTimer();
+			handleTouchInput(touch.x, touch.y);
+		}
+		#end
+
+		var currentMouseX:Float = FlxG.mouse.x;
+		var currentMouseY:Float = FlxG.mouse.y;
+		if (lastMousePos == null) lastMousePos = FlxPoint.get(currentMouseX, currentMouseY);
+
+		var dx:Float = currentMouseX - lastMousePos.x;
+		var dy:Float = currentMouseY - lastMousePos.y;
+		var mouseDist:Float = Math.sqrt(dx * dx + dy * dy);
+
+		if (FlxG.mouse.justMoved && !touchJustStarted)
+		{
+			if (mouseDist > 5) resetIdleTimer();
+			lastMousePos.set(currentMouseX, currentMouseY);
+		}
+
+		if (!hasUpdatedBgSprite)
+		{
+			hasUpdatedBgSprite = true;
+			if (windozBg != null) windozBg.shader = null;
+		}
+
+		var settingsApp = taskBarApps.length > 7 ? taskBarApps[7] : null;
+		if (curPage == 'options')
+		{
+			if (!isShuttingDown)
+			{
+				canSleep = true;
+				handleOptionsPage();
+			}
+		}
+		else if (curPage == 'preferences')
+		{
+			if (settingsApp != null && settingsApp.animation.getByName('press') != null) settingsApp.animation.play('press');
+			isShuttingDown = false;
+			canSleep = false;
+			handlePreferencesPage();
+		}
+		else if (curPage == 'controls')
+		{
+			if (settingsApp != null && settingsApp.animation.getByName('press') != null) settingsApp.animation.play('press');
+			isShuttingDown = false;
+			canSleep = false;
+			handleControlsPage();
+		}
+		else if (curPage == 'offsets')
+		{
+			if (settingsApp != null && settingsApp.animation.getByName('press') != null) settingsApp.animation.play('press');
+			isShuttingDown = false;
+			canSleep = false;
+			handleOffsetsPage();
+		}
+		else
+		{
+			if (dozirc != null)
+			{
+				canSleep = true;
+				playMenuAnim('default');
+			}
+		}
+
+		if (dozircShake && dozirc != null)
+		{
+			dozirc.x = dozircX + FlxG.random.float(-1, 1) * dozircShakeIntensity * 1200;
+			dozirc.y = dozircY + FlxG.random.float(-1, 1) * dozircShakeIntensity * 1200;
+		}
+	}
+
+	#if mobile
+	function handleTouchInput(touchX:Float, touchY:Float):Void
+	{
+		if (curPage == 'options')
+		{
+			for (i in 0...optionLabels.length)
+			{
+				var lbl = optionLabels[i];
+				if (lbl != null && lbl.visible && touchX >= lbl.x && touchX <= lbl.x + lbl.width && touchY >= lbl.y && touchY <= lbl.y + lbl.height)
+				{
+					curSelected = i;
+					activateOption(optionNames[i]);
+					return;
+				}
+			}
+		}
+		else if (curPage == 'preferences')
+		{
+			for (i in 0...prefItems.length)
+			{
+				var item = prefItems[i];
+				if (item != null && item.visible && touchX >= item.x && touchX <= item.x + item.width && touchY >= item.y && touchY <= item.y + item.height)
+				{
+					prefSelected = i;
+					toggleOrCycleOption(i);
+					return;
+				}
+			}
+		}
+	}
+	#end
+
+	function activateOption(name:String):Void
+	{
+		playSoundSafe('menus/click');
+		switch (name.toUpperCase())
+		{
+			case 'PREFERENCES':
+				setPage('preferences');
+			case 'CONTROLS':
+				setPage('controls');
+			case 'LAG ADJUSTMENT':
+				setPage('offsets');
+			case 'CLEAR SAVE DATA':
+				FlxG.save.data.customOptions = null;
+				FlxG.save.flush();
+				initOptionConfigs();
+				hasAddedOptions = false;
+				createPreferences();
+			case 'EXIT':
+				triggerShutdown();
+		}
+	}
+
+	function triggerShutdown():Void
+	{
+		if (isShuttingDown) return;
+		isShuttingDown = true;
+		playAnimIfDifferent('anims/signAlone', true);
+		if (signText != null)
+		{
+			signText.visible = true;
+			signText.text = "BYE";
+		}
+		if (FlxG.sound.music != null) FlxG.sound.music.fadeOut(1.0);
+
+		if (shutdownTimer != null) shutdownTimer.cancel();
+		shutdownTimer = new FlxTimer().start(1.0, function(_:FlxTimer) {
+			if (!isShuttingDown) return;
+			cancelTweens();
+			taskBarApps = new Array<FlxSprite>();
+			FlxG.keys.enabled = false;
+			FlxG.mouse.visible = false;
+			MusicBeatState.switchState(new MainMenuState());
+		});
+
+		if (fade != null)
+		{
+			FlxTween.tween(fade, {alpha: 1}, 0.2, {
+				startDelay: 0.8,
+				ease: FlxEase.quadInOut,
+				onComplete: function(_:FlxTween) {
+					if (!isShuttingDown && fade != null) fade.alpha = 0;
+				}
+			});
+		}
+	}
+
+	function handleOptionsPage():Void
+	{
+		if (backBg != null)
+		{
+			backBg.visible = false;
+			backBg.alpha = backBgAlpha;
+		}
+
+		if (controls.UI_UP_P)
+		{
+			curSelected--;
+			if (curSelected < 0) curSelected = optionNames.length - 2;
+			playSoundSafe('menus/scrollMenu');
+		}
+		if (controls.UI_DOWN_P)
+		{
+			curSelected++;
+			if (curSelected >= optionNames.length - 1) curSelected = 0;
+			playSoundSafe('menus/scrollMenu');
+		}
+		if (controls.ACCEPT)
+		{
+			activateOption(optionNames[curSelected]);
+		}
+
+		for (i in 0...optionLabels.length)
+		{
+			var lbl = optionLabels[i];
+			if (lbl != null)
+			{
+				lbl.color = (i == curSelected) ? 0xFF7df1ef : 0xFFFFFFFF;
+			}
+		}
+
+		var itemName:String = optionNames[curSelected];
+		if (debugText != null) debugText.text = 'OPTIONS: ' + itemName;
+
+		FlxG.camera.follow(null);
+		FlxG.camera.scroll.set(0, 0);
+
+		playMenuAnim(itemName);
+
+		var justPressed:Bool = FlxG.mouse.justPressed;
+		var justReleased:Bool = FlxG.mouse.justReleased;
+
+		for (i in 0...taskBarApps.length)
+		{
+			var app = taskBarApps[i];
+			if (app == null) continue;
+
+			var isBrowserOpen:Bool = (browserOpenForApp == i);
+			var isOverlapping:Bool = app.overlapsPoint(FlxG.mouse.getWorldPosition(camMenu), true, camMenu);
+
+			if (isOverlapping)
+			{
+				if (justPressed)
+				{
+					if (i == 0) playSoundSafe("chartingSounds/noteLay");
+					if (isBrowserOpen)
+					{
+						closeBrowser();
+					}
+					else
+					{
+						closeBrowser();
+						openBrowser(i);
+					}
+					if (i == 0 && !isShuttingDown)
+					{
+						triggerShutdown();
+					}
+				}
+
+				if (isBrowserOpen)
+				{
+					if (app.animation.curAnim == null || app.animation.curAnim.name != 'press')
+					{
+						if (app.animation.getByName('press') != null) app.animation.play('press', false);
+					}
+				}
+				else
+				{
+					if (i == 0 && isShuttingDown)
+					{
+						if (app.animation.getByName('press') != null) app.animation.play('press', false);
+						app.color = 0xFF266ca2;
+						continue;
+					}
+					if (app.animation.curAnim == null || (app.animation.curAnim.name != 'hover' && app.animation.curAnim.name != 'press'))
+					{
+						if (app.animation.getByName('hover') != null) app.animation.play('hover', false);
+						if (i == 0) app.color = 0xFF266ca2;
+					}
+				}
+			}
+			else
+			{
+				if (isBrowserOpen)
+				{
+					if (app.animation.curAnim == null || app.animation.curAnim.name != 'press')
+					{
+						if (app.animation.getByName('press') != null) app.animation.play('press', false);
+					}
+				}
+				else
+				{
+					if (app.animation.curAnim == null || app.animation.curAnim.name != 'idle')
+					{
+						if (app.animation.getByName('idle') != null) app.animation.play('idle', false);
+						if (i == 0) app.color = 0xFFFFFFFF;
+					}
+					if (i == 7 && app.animation.getByName('hover') != null)
+					{
+						app.animation.play('hover', false);
+					}
+				}
+			}
+		}
+
+		if (browserIcon != null)
+		{
+			var isOverlappingIcon:Bool = browserIcon.overlapsPoint(FlxG.mouse.getWorldPosition(camMenu), true, camMenu);
+			if (isOverlappingIcon)
+			{
+				if (justPressed)
+				{
+					playSoundSafe("chartingSounds/exitWindow");
+					closeBrowser();
+				}
+				if (browserIcon.animation.curAnim == null || browserIcon.animation.curAnim.name != 'hover')
+				{
+					if (browserIcon.animation.getByName('hover') != null) browserIcon.animation.play('hover', false);
+				}
+			}
+			else
+			{
+				if (browserIcon.animation.curAnim == null || browserIcon.animation.curAnim.name != 'idle')
+				{
+					if (browserIcon.animation.getByName('idle') != null) browserIcon.animation.play('idle', false);
+				}
+			}
+		}
+
+		if (justPressed) playSoundSafe("menus/click");
+		if (justReleased) {}
+	}
+
+	function adjustButtons():Void
+	{
+		for (i in 0...optionLabels.length)
+		{
+			var lbl = optionLabels[i];
+			if (lbl != null)
+			{
+				lbl.y += buttonOffsetY;
+				lbl.x = buttonPosX;
+			}
+		}
+		hasChangedButtonPos = true;
+	}
+
+	function handlePreferencesPage():Void
+	{
+		closeBrowser();
+		if (backBg != null)
+		{
+			backBg.visible = true;
+			backBg.alpha = backBgAlpha;
+		}
+
+		if (controls.UI_UP_P)
+		{
+			prefSelected--;
+			if (prefSelected < 0) prefSelected = optionConfigs.length - 1;
+			playSoundSafe('menus/scrollMenu');
+		}
+		if (controls.UI_DOWN_P)
+		{
+			prefSelected++;
+			if (prefSelected >= optionConfigs.length) prefSelected = 0;
+			playSoundSafe('menus/scrollMenu');
+		}
+		if (controls.ACCEPT || controls.UI_RIGHT_P)
+		{
+			toggleOrCycleOption(prefSelected);
+		}
+		if (controls.BACK)
+		{
+			setPage('options');
+			return;
+		}
+
+		var targetScroll:Float = Math.max(0, (prefSelected - 4) * 44);
+		prefScrollY = FlxMath.lerp(prefScrollY, targetScroll, 0.2);
+
+		for (i in 0...prefItems.length)
+		{
+			var item = prefItems[i];
+			if (item != null)
+			{
+				item.y = 110 + i * 44 - prefScrollY;
+				item.visible = (item.y > 70 && item.y < FlxG.height - 200);
+				if (i == 0)
+				{
+					item.alpha = 0.8;
+					item.color = 0xFF7df1ef;
+				}
+				else
+				{
+					item.color = (i == prefSelected) ? 0xFF7df1ef : 0xFFFFFFFF;
+				}
+			}
+		}
+
+		var opt = optionConfigs[prefSelected];
+		if (opt != null)
+		{
+			if (prefDescText != null) prefDescText.text = opt.description != null ? opt.description : '';
+			if (debugText != null) debugText.text = 'PREFS: ' + opt.name;
+
+			if (opt.name != curAnim)
+			{
+				if (dozircShadow != null) dozircShadow.alpha = 0;
+				if (signText != null) signText.visible = false;
+				if (signArrows != null) signArrows.visible = false;
+				playPreferencesAnim(opt.name);
+			}
+		}
+	}
+
+	function handleControlsPage():Void
+	{
+		closeBrowser();
+		if (controls.BACK)
+		{
+			setPage('options');
+			return;
+		}
+		if (backBg != null)
+		{
+			backBg.visible = true;
+			backBg.alpha = backBgAlpha + 0.3;
+		}
+		if (dozirc != null && curAnim != 'controls-page')
+		{
+			if (dozircShadow != null) dozircShadow.alpha = 0.6;
+			if (signText != null) signText.visible = false;
+			curAnim = 'controls-page';
+			playDozircAnim('anims/controls', false, false, true);
+		}
+		if (debugText != null) debugText.text = 'CONTROLS PAGE';
 	}
 
 	function handleOffsetsPage():Void
-	
 	{
 		closeBrowser();
 		if (controls.BACK)
@@ -825,7 +1237,7 @@ class OptionsState extends MusicBeatState
 		dozircCurAnimName = animName;
 		if (dozirc.anim != null)
 		{
-			dozirc.anim.play(animName, force, reverse, loop);
+			dozirc.anim.play(animName, force, reverse);
 		}
 	}
 
@@ -840,7 +1252,7 @@ class OptionsState extends MusicBeatState
 		dozircShadow.y = dozircY;
 		if (signText != null) signText.y = signTextY;
 
-		var objects:Array<FlxSprite> = [dozirc, dozircShadow, signText, signArrows];
+				var objects:Array<FlxSprite> = [dozirc, dozircShadow, signText, signArrows];
 		var ogPositions:Array<Float> = [dozircY, dozircY, signTextY, signArrowsY];
 		for (i in 0...objects.length)
 		{
@@ -952,7 +1364,7 @@ class OptionsState extends MusicBeatState
 		if (debugText != null) return;
 
 		debugText = new FlxText(0, 0, 0, '', 30);
-		debugText.setFormat(Paths.font('vcr.ttf'), 30, 0xFFFFFFFF, CENTER, FlxTextBorderStyle.OUTLINE, 0xFF000000);
+		debugText.setFormat(Paths.font('vcr.ttf'), 30, 0xFFFFFFFF, CENTER, OUTLINE, 0xFF000000);
 		debugText.borderSize = 3;
 		debugText.fieldWidth = FlxG.width;
 		debugText.screenCenter(X);
@@ -1104,3 +1516,4 @@ class OptionsState extends MusicBeatState
 		super.destroy();
 	}
 }
+
